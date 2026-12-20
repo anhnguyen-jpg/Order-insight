@@ -476,3 +476,19 @@ tfoot td { font-weight: 700; border-top: 2px solid var(--line); }
   .pane:first-of-type { break-before: auto; }
   .kc { box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Import quality and comparison controls */
+.scope-note { color: var(--muted); font-size: 12px; line-height: 1.65; margin: 10px 0 16px; }
+.data-quality { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 20px; margin-bottom: 20px; }
+.data-quality summary { cursor: pointer; font-weight: 600; }
+.quality-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+.quality-stats > div { background: var(--soft); border-radius: 10px; padding: 12px; }
+.quality-stats strong { display: block; font-size: 22px; }
+.quality-stats span { font-size: 12px; color: var(--muted); }
+.data-quality .table-wrap { overflow-x: auto; }
+.data-quality table { min-width: 600px; }
+.data-quality td:first-child { max-width: 240px; overflow-wrap: anywhere; }
+.comparison-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 14px; font-size: 12px; }
+.comparison-controls select, .mapper-file-label select { background: var(--input); border: 1px solid var(--line); border-radius: 8px; padding: 8px; max-width: 100%; }
+.mapper-file-label { display: flex; gap: 10px; align-items: center; padding: 12px 20px; }
+@media (max-width: 650px) { .quality-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .data-quality { padding: 14px; } }

@@ -59,6 +59,7 @@
       <div><h3>Ghép cột dữ liệu</h3><div class="hint" id="mapper-hint"></div></div>
       <button class="icon-btn" type="button" id="mapper-close" aria-label="Đóng">✕</button>
     </div>
+    <label class="mapper-file-label">File đang ghép <select id="mapper-file"></select></label>
     <div class="modal-body"><table class="map-table"><thead><tr><th>Trường</th><th>Cột trong file</th><th>Ví dụ</th></tr></thead><tbody id="mapper-rows"></tbody></table></div>
     <div class="modal-foot"><span class="hint">* là bắt buộc</span><button class="btn primary" type="button" id="mapper-apply">Áp dụng &amp; xem dashboard</button></div>
   </div>
@@ -91,7 +92,7 @@
       <button class="icon-btn burger" id="burger" type="button" aria-label="Mở menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
       <label class="search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input id="q" type="search" placeholder="Tìm mã đơn, SKU, tên sản phẩm…" autocomplete="off">
+        <input id="q" type="search" placeholder="Tìm trong bảng: mã đơn, SKU…" aria-label="Tìm trong bảng, không thay đổi KPI" autocomplete="off">
         <kbd>Ctrl K</kbd>
       </label>
       <div class="top-actions">
@@ -143,6 +144,14 @@
       <div class="chips" id="chips"></div>
     </div>
 
+    <p class="scope-note">Tìm kiếm chỉ áp dụng cho bảng và danh sách Top SKU. Tỷ lệ huỷ, sức khoẻ vận hành và insight tính trên <strong>mọi trạng thái</strong>, theo bộ lọc ngày/kênh/ngành hàng. GMV không huỷ có thể gồm đơn trả/hoàn.</p>
+    <details class="data-quality" open>
+      <summary id="quality-summary">Kiểm tra dữ liệu</summary>
+      <div id="quality-stats" class="quality-stats"></div>
+      <div class="table-wrap"><table><thead><tr><th>File</th><th>Sheet</th><th>Dòng đọc được</th><th>Trùng đã thay</th><th>Bị bỏ</th></tr></thead><tbody id="quality-files"></tbody></table></div>
+      <p class="hint">Thứ tự file trong bảng là thứ tự gộp: dòng trùng giữ bản ở file sau. Voucher tính một lần mỗi đơn. Dòng bị bỏ không gồm dòng trắng. Khi áp dụng khoảng ngày, dòng thiếu/ngày lỗi được loại khỏi KPI; khi bỏ lọc ngày, chúng vẫn được tính. Dòng thiếu giờ không dùng để xác định giờ vàng.</p>
+    </details>
+
     <!-- ===== TAB: TỔNG QUAN ===== -->
     <div class="pane" data-pane="overview">
       <div class="kpi4">
@@ -153,7 +162,7 @@
           <svg class="kc-sp" id="kc-gmv-sp" preserveAspectRatio="none" aria-hidden="true"></svg>
         </div>
         <div class="kc kc-green">
-          <div class="kc-h"><span class="kc-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span>GMV hợp lệ (không huỷ)</div>
+          <div class="kc-h"><span class="kc-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span>GMV không huỷ</div>
           <div class="kc-v" id="kc-valid">–</div>
           <div class="kc-f"><span class="delta" id="kc-valid-d"></span><span class="kc-s" id="kc-valid-s">–</span></div>
           <svg class="kc-sp" id="kc-valid-sp" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -165,13 +174,16 @@
           <svg class="kc-sp" id="kc-orders-sp" preserveAspectRatio="none" aria-hidden="true"></svg>
         </div>
         <div class="kc kc-orange">
-          <div class="kc-h"><span class="kc-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg></span>Tỷ lệ huỷ đơn</div>
+          <div class="kc-h"><span class="kc-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg></span>Tỷ lệ huỷ · mọi trạng thái</div>
           <div class="kc-v" id="kc-cancel">–</div>
           <div class="kc-f"><span class="delta" id="kc-cancel-d"></span><span class="kc-s" id="kc-cancel-s">–</span></div>
           <svg class="kc-sp" id="kc-cancel-sp" preserveAspectRatio="none" aria-hidden="true"></svg>
         </div>
       </div>
-      <div class="delta-note" id="delta-note"></div>
+      <div class="comparison-controls"><label for="compare-mode">So sánh KPI với</label>
+        <select id="compare-mode"><option value="previous">Kỳ liền trước (cùng số ngày)</option><option value="halves">Nửa đầu khoảng đang xem</option><option value="none">Không so sánh</option></select>
+      </div>
+      <div class="delta-note" id="delta-note" aria-live="polite"></div>
 
       <div class="grid">
         <section class="card s5" id="theo-ngay">
@@ -260,7 +272,7 @@
           </div>
         </section>
         <section class="card s6">
-          <div class="chead"><div><h3>Giờ đặt đơn</h3><div class="hint">Khung tô cam = giờ vàng (3 giờ nhiều đơn nhất)</div></div></div>
+          <div class="chead"><div><h3>Giờ đặt đơn</h3><div class="hint" id="hour-note">Chỉ tính dòng có giờ xác định</div></div></div>
           <div class="chart" id="c-hour"></div>
         </section>
         <section class="card s6">

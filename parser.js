@@ -54,10 +54,22 @@
           const isCsv = /\.csv$/i.test(file.name);
           const wb = isCsv
             ? XLSX.read(new TextDecoder('utf-8').decode(new Uint8Array(fr.result)), { type: 'string', raw: true })
-            : XLSX.read(new Uint8Array(fr.result), { type: 'array', cellDates: true });
+            : XLSX.read(new Uint8Array(fr.result), { type: 'array', cellDates: false, cellNF: true });
           let best = null;
           for (const name of wb.SheetNames) {
             const ws = wb.Sheets[name];
+            // Giữ đúng phân biệt ngày/giờ theo định dạng ô, kể cả 00:00 và lịch Excel 1904.
+            for (const address of Object.keys(ws)) {
+              const cell = ws[address];
+              if (address[0] === '!' || cell.t !== 'n' || !cell.z || !XLSX.SSF.is_date(cell.z)) continue;
+              const d = XLSX.SSF.parse_date_code(cell.v, { date1904: !!(wb.Workbook && wb.Workbook.WBProps && wb.Workbook.WBProps.date1904) });
+              if (!d) continue;
+              const pad = (n) => String(n).padStart(2, '0');
+              const timeFormat = /[hs]/i.test(cell.z.replace(/"[^"]*"|\\./g, ''));
+              cell.t = 's';
+              cell.v = d.y + '-' + pad(d.m) + '-' + pad(d.d) + (timeFormat ? ' ' + pad(d.H) + ':' + pad(d.M) : '');
+              delete cell.w; delete cell.z;
+            }
             fixRange(ws);
             const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
             if (!best || rows.length > best.rows.length) best = { sheet: name, rows };
@@ -163,21 +175,29 @@
   /** Chuẩn hoá các file đã đọc theo mapping → mảng dòng */
   OI.normalize = (files, mapping, headerRows) => {
     const out = [];
-    const seen = new Map();
+    const seen = new Map(), vouchers = new Map();
+    const audit = { files: [], duplicates: 0, skipped: 0 };
     files.forEach((file, fi) => {
       const hr = headerRows[fi];
+      const fm = Array.isArray(mapping) ? mapping[fi] : mapping;
+      const stats = { name: file.name || 'File ' + (fi + 1), sheet: file.sheet || '', accepted: 0, skipped: 0, duplicates: 0 };
+      audit.files.push(stats);
       const headers = uniqueHeaders(file.rows[hr]);
       const col = {};
-      for (const f of FIELDS) col[f.key] = mapping[f.key] ? headers.indexOf(mapping[f.key]) : -1;
+      for (const f of FIELDS) col[f.key] = fm[f.key] ? headers.indexOf(fm[f.key]) : -1;
       const has = (k) => col[k] >= 0;
       const get = (row, k) => (has(k) ? row[col[k]] : '');
       const occ = new Map();
-      const orderSeen = new Set();
+      const fileVouchers = new Map();
       for (let r = hr + 1; r < file.rows.length; r++) {
         const row = file.rows[r];
         const id = OI.nfc(get(row, 'order_id'));
         // Bỏ dòng trống và dòng mô tả cột (TikTok có 1 dòng giải thích ngay dưới tiêu đề)
-        if (!id || /\s/.test(id)) continue;
+        if (!id || /\s/.test(id)) {
+          if (row.some((v) => String(v == null ? '' : v).trim())) { stats.skipped++; audit.skipped++; }
+          continue;
+        }
+        stats.accepted++;
         const rawStatus = OI.nfc(get(row, 'status'));
         const status = shortStatus(rawStatus) || '(trống)';
         const substatus = has('substatus') ? (shortStatus(OI.nfc(get(row, 'substatus'))) || status) : status;
@@ -189,7 +209,12 @@
         let before = OI.num(get(row, 'before'));
         if (!before && has('unit_price')) before = OI.num(get(row, 'unit_price')) * (qty || 1);
         if (!before) before = gmv + plat + seller;
-        const first = !orderSeen.has(id); orderSeen.add(id);
+        const ov = fileVouchers.get(id) || {};
+        for (const k of ['shop_voucher', 'platform_voucher']) {
+          const v = get(row, k);
+          if (has(k) && String(v == null ? '' : v).trim() !== '' && ov[k] == null) ov[k] = OI.num(v);
+        }
+        fileVouchers.set(id, ov);
         const t = OI.date(get(row, 'created'));
         const product = OI.nfc(get(row, 'product'));
         const sku = OI.nfc(get(row, 'sku')) || OI.nfc(get(row, 'sku_parent')) || product || '(không có SKU)';
@@ -197,11 +222,10 @@
         const cancel = isCancel ? splitCancel(get(row, 'cancel_reason'), get(row, 'cancel_by')) : { by: '', reason: '' };
         const retText = OI.fold(get(row, 'return_status'));
         const rec = {
-          order_id: id, status, substatus, sku, product, variation: OI.nfc(get(row, 'variation')),
+          order_id: id, status, substatus, sku, product, skuMissing: !OI.nfc(get(row, 'sku')) && !OI.nfc(get(row, 'sku_parent')), variation: OI.nfc(get(row, 'variation')),
           quantity: qty, gmv, before, plat, seller,
-          // Giá trị theo cả đơn: chỉ ghi ở dòng đầu tiên của đơn để không cộng trùng
-          shop_voucher: first ? OI.num(get(row, 'shop_voucher')) : 0,
-          platform_voucher: first ? OI.num(get(row, 'platform_voucher')) : 0,
+          // Gán voucher ở cấp đơn sau khi hoàn tất loại trùng.
+          shop_voucher: 0, platform_voucher: 0,
           date: t ? t.date : '', hour: t ? t.hour : null, ts: t ? t.ts : '',
           channel: OI.nfc(get(row, 'channel')) || 'Không rõ',
           creator: OI.nfc(get(row, 'creator')),
@@ -217,13 +241,26 @@
           isReturn: (retText && RETURN_RE.test(retText)) || RETURN_RE.test(OI.fold(status).slice(0, 12)),
         };
         // Bỏ trùng giữa nhiều file: cùng đơn + SKU + phân loại (+ thứ tự xuất hiện) → giữ bản ở file sau
-        const base = id + '|' + sku + '|' + rec.variation;
+        const base = JSON.stringify([id, sku, rec.variation]);
         const n = (occ.get(base) || 0) + 1; occ.set(base, n);
         const key = base + '|' + n;
-        if (seen.has(key)) out[seen.get(key)] = rec;
+        if (seen.has(key)) { out[seen.get(key)] = rec; stats.duplicates++; audit.duplicates++; }
         else { seen.set(key, out.length); out.push(rec); }
       }
+      for (const [id, v] of fileVouchers) vouchers.set(id, { ...vouchers.get(id), ...v });
     });
+    const assigned = new Set();
+    for (const row of out) {
+      if (!assigned.has(row.order_id)) {
+        Object.assign(row, vouchers.get(row.order_id)); assigned.add(row.order_id);
+      }
+    }
+    audit.rows = out.length;
+    audit.orders = assigned.size;
+    audit.missingDate = out.filter((r) => !r.date).length;
+    audit.missingHour = out.filter((r) => r.hour == null).length;
+    audit.missingSku = out.filter((r) => r.skuMissing).length;
+    Object.defineProperty(out, 'audit', { value: audit });
     return out;
   };
 

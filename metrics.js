@@ -9,8 +9,9 @@
     if (!skipStatus && s.substatus && !s.substatus.includes(r.substatus)) return false;
     if (s.channel && !s.channel.includes(r.channel)) return false;
     if (s.category && !s.category.includes(r.category)) return false;
-    if (state.from && r.date && r.date < state.from) return false;
-    if (state.to && r.date && r.date > state.to) return false;
+    if ((state.from || state.to) && !r.date) return false;
+    if (state.from && r.date < state.from) return false;
+    if (state.to && r.date > state.to) return false;
     return true;
   };
 
@@ -71,14 +72,37 @@
       .map(([name, rs]) => ({ name, orders: OI.uniq(rs.map((r) => r.order_id)) }))
       .sort((a, b) => b.orders - a.orders);
 
-    /* So sánh nửa sau với nửa đầu của khoảng ngày đang xem (cùng số ngày) */
-    let halves = null;
-    if (day.length >= 2) {
-      const n = Math.floor(day.length / 2);
-      const pick = (arr) => arr.reduce((m, d) => {
-        m.gmv += d.gmv; m.gmvValid += d.gmvValid; m.orders += d.orders; m.sOrders += d.sOrders; m.sCancelled += d.sCancelled; return m;
-      }, { gmv: 0, gmvValid: 0, orders: 0, sOrders: 0, sCancelled: 0 });
-      halves = { n, prev: pick(day.slice(0, n)), cur: pick(day.slice(day.length - n)) };
+    /* So sánh các kỳ có ngày cụ thể; không dùng đơn thiếu ngày. */
+    let halves = null, comparisonNote = '';
+    const mode = state.compare || 'previous';
+    if (mode !== 'none' && d0 && d1 && d0 <= d1) {
+      const shift = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+      const length = Math.round((Date.parse(d1) - Date.parse(d0)) / 864e5) + 1;
+      let curFrom = d0, curTo = d1, prevFrom, prevTo;
+      if (mode === 'halves' && length >= 2) {
+        const n = Math.floor(length / 2);
+        prevFrom = d0; prevTo = shift(d0, n - 1); curFrom = shift(d1, 1 - n);
+      } else if (mode === 'previous') {
+        prevTo = shift(d0, -1); prevFrom = shift(d0, -length);
+      }
+      const rangeLabel = (a, b) => OI.fmt.dmy(a) + ' – ' + OI.fmt.dmy(b);
+      if (prevFrom) {
+        comparisonNote = 'So sánh ' + rangeLabel(curFrom, curTo) + ' với ' + rangeLabel(prevFrom, prevTo) + '.';
+        if (prevFrom < dates[0] || prevTo > dates[dates.length - 1]) {
+          comparisonNote += ' Chưa đủ khoảng dữ liệu kỳ trước để tính %; hãy nạp thêm file hoặc chọn khoảng ngày ngắn hơn.';
+        } else {
+          const totals = (from, to) => {
+            const inRange = (r) => r.date && r.date >= from && r.date <= to;
+            const filter = OI.makeFilter({ ...state, from, to });
+            const a = OI.agg(rows.filter((r) => inRange(r) && filter(r)));
+            const s = OI.agg(rows.filter((r) => inRange(r) && filter(r, true)));
+            return { ...a, sOrders: s.orders, sCancelled: s.cancelled };
+          };
+          halves = { cur: totals(curFrom, curTo), prev: totals(prevFrom, prevTo) };
+          if (mode === 'halves' && length % 2) comparisonNote += ' Bỏ ngày giữa để hai kỳ có cùng số ngày.';
+          comparisonNote += ' Ngày không có đơn trong khoảng dữ liệu được tính là 0; không gồm dòng thiếu ngày.';
+        }
+      } else comparisonNote = 'Cần ít nhất 2 ngày để so sánh hai nửa kỳ.';
     }
 
     /* Sức khoẻ vận hành (tính trên mọi trạng thái) */
@@ -112,7 +136,7 @@
     };
 
     return {
-      halves, health, skuMix, ctx,
+      halves, comparisonNote, health, skuMix, ctx,
       f, scope, A, S, ALL, sku, day, hour, week: weekOrdered, reasons,
       status: group('substatus').sort((a, b) => b.orders - a.orders),
       channel: group('channel').sort((a, b) => b.gmv - a.gmv),
