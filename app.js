@@ -41,7 +41,7 @@
     state.platform = k;
     $$('.plat').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.p === k)));
     dz.classList.toggle('locked', !k);
-    $('#dz-title').textContent = k ? 'Kéo thả file ' + pLabel(k) + ' vào đây';
+   $('#dz-title').textContent = k ? 'Kéo thả file ' + pLabel(k) + ' vào đây' : 'Chọn sàn ở bước 1 trước';
     try { if (k) localStorage.setItem('oi-platform', k); } catch (e) { /* bỏ qua */ }
     if (k) say('');
   }
