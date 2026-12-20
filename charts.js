@@ -184,17 +184,20 @@
     const t2 = S('text', { x: Z / 2, y: Z / 2 + 20, 'text-anchor': 'middle', 'font-size': 11.5 }, svg); t2.style.fill = 'var(--muted)'; t2.textContent = sub;
   };
 
-  /** Đường nhỏ trong thẻ GMV */
-  OI.spark = (svg, day) => {
+  /** Đường nhỏ (sparkline) màu trắng trong thẻ KPI. values: mảng số */
+  let sparkId = 0;
+  OI.spark = (svg, values) => {
     svg.replaceChildren();
     const W = 300, H = 100; svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    if (day.length < 2) return;
-    const mx = Math.max(1, ...day.map((d) => d.gmv));
-    const pts = day.map((d, i) => [(i / (day.length - 1)) * W, H - 6 - (d.gmv / mx) * (H - 20)]);
-    const defs = S('defs', null, svg); const g = S('linearGradient', { id: 'gSpark', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
-    S('stop', { offset: 0, 'stop-color': '#fff', 'stop-opacity': 0.45 }, g); S('stop', { offset: 1, 'stop-color': '#fff', 'stop-opacity': 0 }, g);
+    const v = (values || []).map((x) => (isFinite(x) ? x : 0));
+    if (v.length < 2) return;
+    const mx = Math.max(...v), mn = Math.min(0, ...v), rg = mx - mn || 1;
+    const pts = v.map((x, i) => [(i / (v.length - 1)) * W, H - 6 - ((x - mn) / rg) * (H - 16)]);
+    const id = 'gSp' + (++sparkId);
+    const defs = S('defs', null, svg); const g = S('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+    S('stop', { offset: 0, 'stop-color': '#fff', 'stop-opacity': 0.4 }, g); S('stop', { offset: 1, 'stop-color': '#fff', 'stop-opacity': 0 }, g);
     const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('');
-    S('path', { d: line + `L${W},${H}L0,${H}Z`, fill: 'url(#gSpark)' }, svg);
-    S('path', { d: line, fill: 'none', stroke: '#fff', 'stroke-width': 2.2, 'stroke-linejoin': 'round' }, svg);
+    S('path', { d: line + `L${W},${H}L0,${H}Z`, fill: 'url(#' + id + ')' }, svg);
+    S('path', { d: line, fill: 'none', stroke: '#fff', 'stroke-width': 2.4, 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke' }, svg);
   };
 })(window.OI);

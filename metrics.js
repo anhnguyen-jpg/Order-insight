@@ -39,12 +39,13 @@
       if (d0 < dates[0]) d0 = dates[0];
       if (d1 > dates[dates.length - 1]) d1 = dates[dates.length - 1];
       const byDay = OI.groupBy(f, (r) => r.date);
+      const byDayS = OI.groupBy(scope, (r) => r.date);
       const d = new Date(d0 + 'T00:00:00Z'), e = new Date(d1 + 'T00:00:00Z');
       let guard = 0;
       while (d <= e && guard++ < 1000) {
         const k = d.toISOString().slice(0, 10);
-        const a = OI.agg(byDay.get(k) || []);
-        day.push({ date: k, orders: a.orders, gmv: a.gmv });
+        const a = OI.agg(byDay.get(k) || []), sa = OI.agg(byDayS.get(k) || []);
+        day.push({ date: k, orders: a.orders, gmv: a.gmv, gmvValid: a.gmvValid, valid: a.valid, sOrders: sa.orders, sCancelled: sa.cancelled });
         d.setUTCDate(d.getUTCDate() + 1);
       }
     }
@@ -70,7 +71,48 @@
       .map(([name, rs]) => ({ name, orders: OI.uniq(rs.map((r) => r.order_id)) }))
       .sort((a, b) => b.orders - a.orders);
 
+    /* So sánh nửa sau với nửa đầu của khoảng ngày đang xem (cùng số ngày) */
+    let halves = null;
+    if (day.length >= 2) {
+      const n = Math.floor(day.length / 2);
+      const pick = (arr) => arr.reduce((m, d) => {
+        m.gmv += d.gmv; m.gmvValid += d.gmvValid; m.orders += d.orders; m.sOrders += d.sOrders; m.sCancelled += d.sCancelled; return m;
+      }, { gmv: 0, gmvValid: 0, orders: 0, sOrders: 0, sCancelled: 0 });
+      halves = { n, prev: pick(day.slice(0, n)), cur: pick(day.slice(day.length - n)) };
+    }
+
+    /* Sức khoẻ vận hành (tính trên mọi trạng thái) */
+    const sValid = scope.filter((r) => !r.isCancel);
+    const SV = OI.agg(sValid);
+    const doneN = OI.uniq(sValid.filter((r) => r.isDone).map((r) => r.order_id));
+    const retN = OI.uniq(scope.filter((r) => r.isReturn).map((r) => r.order_id));
+    const goods = scope.filter((r) => !r.isGift);
+    const hBefore = OI.sum(goods, (r) => r.before);
+    const hShopDisc = OI.sum(goods, (r) => r.seller) + OI.sum(scope, (r) => r.shop_voucher);
+    const health = {
+      validRate: S.orders ? SV.valid / S.orders : null,
+      doneRate: SV.valid ? doneN / SV.valid : null,
+      noReturn: SV.valid ? 1 - retN / SV.valid : null,
+      priceKeep: hBefore ? 1 - hShopDisc / hBefore : null,
+    };
+
+    /* Cơ cấu GMV theo SKU: top 4 + còn lại */
+    const skuSorted = [...sku].sort((a, b) => b.gmv - a.gmv);
+    const skuMix = skuSorted.slice(0, 4).map((d) => ({ name: d.sku, gmv: d.gmv, orders: d.orders }));
+    if (skuSorted.length > 4) {
+      const rest = skuSorted.slice(4);
+      skuMix.push({ name: 'Còn lại (' + rest.length + ' SKU)', gmv: rest.reduce((t, d) => t + d.gmv, 0), orders: rest.reduce((t, d) => t + d.orders, 0), rest: true });
+    }
+
+    const ctx = {
+      skus: OI.uniq(f.filter((r) => !r.isGift).map((r) => r.sku)),
+      provinces: OI.uniq(f.filter((r) => r.province).map((r) => r.province)),
+      creators: OI.uniq(f.filter((r) => r.creator).map((r) => r.creator)),
+      d0: day.length ? day[0].date : '', d1: day.length ? day[day.length - 1].date : '',
+    };
+
     return {
+      halves, health, skuMix, ctx,
       f, scope, A, S, ALL, sku, day, hour, week: weekOrdered, reasons,
       status: group('substatus').sort((a, b) => b.orders - a.orders),
       channel: group('channel').sort((a, b) => b.gmv - a.gmv),

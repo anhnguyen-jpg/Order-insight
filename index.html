@@ -67,39 +67,65 @@
 <!-- ============ DASHBOARD ============ -->
 <div id="screen-dash" class="app" hidden>
   <aside class="side" id="side">
-    <div class="brand"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 19v-6M12 19V5M18 19v-9"/></svg></div><div>Order Insight<small id="side-platform">–</small></div></div>
+    <div class="ws">
+      <div class="ws-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 19v-6M12 19V5M18 19v-9"/></svg></div>
+      <div class="ws-t"><small>Order Insight</small><b id="side-platform">–</b></div>
+    </div>
     <nav class="nav" id="nav">
-      <a href="#tong-quan" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Tổng quan</a>
-      <a href="#insight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>Insight &amp; đề xuất</a>
-      <a href="#theo-ngay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Thời gian</a>
-      <a href="#sku"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8"/></svg>Seller SKU</a>
-      <a href="#kenh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 6"/></svg>Kênh &amp; creator</a>
-      <a href="#gia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Giá, huỷ &amp; thanh toán</a>
-      <a href="#don"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Danh sách đơn</a>
+      <a href="#overview" data-tab="overview" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Tổng quan</a>
+      <div class="nav-h">Phân tích</div>
+      <a href="#insight" data-tab="insight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>Insight &amp; đề xuất</a>
+      <a href="#product" data-tab="product"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8"/></svg>Sản phẩm (SKU)</a>
+      <a href="#channel" data-tab="channel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg>Kênh &amp; khách hàng</a>
+      <a href="#orders" data-tab="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Đơn hàng &amp; huỷ</a>
+      <div class="nav-h">Công cụ</div>
+      <a href="#" data-act="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4m0 0l-5 5m5-5l5 5M4 20h16"/></svg>Tải file khác</a>
+      <a href="#" data-act="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h6"/><circle cx="18" cy="16" r="3"/></svg>Ghép cột</a>
+      <a href="#" data-act="print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>In / PDF</a>
     </nav>
     <div class="foot" id="side-foot">–</div>
   </aside>
 
   <main class="main">
-    <div class="top" id="tong-quan">
-      <div class="top-left">
-        <button class="icon-btn burger" id="burger" type="button" aria-label="Mở menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-        <div>
-          <h1>Dashboard đơn hàng</h1>
-          <div class="sub" id="top-sub">–</div>
-        </div>
-      </div>
-      <div class="top-right">
-        <span class="pill plat-pill" id="p-platform">–</span>
-        <span class="pill">Đang xem <b id="p-orders">–</b>/<b id="p-all">–</b> đơn</span>
-        <button class="btn" type="button" id="btn-map">Ghép cột</button>
-        <button class="btn" type="button" id="btn-new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4m0 0l-5 5m5-5l5 5M4 20h16"/></svg>Tải file khác</button>
-        <button class="btn" type="button" id="btn-print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>In / PDF</button>
+    <header class="topbar">
+      <button class="icon-btn burger" id="burger" type="button" aria-label="Mở menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Tìm mã đơn, SKU, tên sản phẩm…" autocomplete="off">
+        <kbd>Ctrl K</kbd>
+      </label>
+      <div class="top-actions">
+        <span class="pill" id="p-count">Đang xem <b id="p-orders">–</b>/<b id="p-all">–</b> đơn</span>
         <button class="icon-btn theme-toggle" type="button" aria-label="Đổi giao diện sáng/tối" title="Sáng / Tối">
           <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
           <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
         </button>
       </div>
+    </header>
+
+    <div class="page-head">
+      <div>
+        <h1 id="page-title">Tổng quan bán hàng</h1>
+        <div class="sub" id="top-sub">–</div>
+      </div>
+      <div class="daterange">
+        <label>Từ ngày <input type="date" id="d-from"></label>
+        <label>Đến ngày <input type="date" id="d-to"></label>
+        <button class="btn dark" type="button" id="btn-apply">Áp dụng</button>
+      </div>
+    </div>
+
+    <nav class="tabs" id="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="overview" class="on">Tổng quan</button>
+      <button type="button" role="tab" data-tab="insight">Insight &amp; đề xuất</button>
+      <button type="button" role="tab" data-tab="product">Sản phẩm (SKU)</button>
+      <button type="button" role="tab" data-tab="channel">Kênh &amp; khách hàng</button>
+      <button type="button" role="tab" data-tab="orders">Đơn hàng &amp; huỷ</button>
+    </nav>
+
+    <div class="greet">
+      <h2>Xin chào, <span id="shop-name" class="shop-name" contenteditable="true" spellcheck="false" title="Bấm để đổi tên shop">anh em</span> 👋</h2>
+      <div class="ctx" id="ctx"></div>
     </div>
 
     <div class="filters" id="filters">
@@ -108,7 +134,6 @@
       <div class="dd" data-key="substatus" data-title="Substatus"></div>
       <div class="dd" data-key="channel" data-title="Kênh bán"></div>
       <div class="dd" data-key="category" data-title="Ngành hàng"></div>
-      <div class="dates"><input type="date" id="d-from" aria-label="Từ ngày"><span>→</span><input type="date" id="d-to" aria-label="Đến ngày"></div>
       <div class="presets" id="presets">
         <button class="preset" type="button" data-p="all">Tất cả đơn</button>
         <button class="preset" type="button" data-p="valid">Đơn không huỷ</button>
@@ -118,117 +143,171 @@
       <div class="chips" id="chips"></div>
     </div>
 
-    <div class="kpis">
-      <div class="card hero kpi">
-        <div class="row"><span class="k-l">GMV (sau giảm giá)</span><span class="tag glass" id="k-share">–</span></div>
-        <div class="k-v" id="k-gmv">–</div>
-        <div class="k-s" id="k-gmv-s">–</div>
-        <svg id="spark" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <!-- ===== TAB: TỔNG QUAN ===== -->
+    <div class="pane" data-pane="overview">
+      <div class="kpi4">
+        <div class="kc kc-blue">
+          <div class="kc-h"><span class="kc-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Doanh thu (GMV)</div>
+          <div class="kc-v" id="kc-gmv">–</div>
+          <div class="kc-f"><span class="delta" id="kc-gmv-d"></span><span class="kc-s" id="kc-gmv-s">–</span></div>
+          <svg class="kc-sp" id="kc-gmv-sp" preserveAspectRatio="none" aria-hidden="true"></svg>
+        </div>
+        <div class="kc kc-green">
+          <div class="kc-h"><span class="kc-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span>GMV hợp lệ (không huỷ)</div>
+          <div class="kc-v" id="kc-valid">–</div>
+          <div class="kc-f"><span class="delta" id="kc-valid-d"></span><span class="kc-s" id="kc-valid-s">–</span></div>
+          <svg class="kc-sp" id="kc-valid-sp" preserveAspectRatio="none" aria-hidden="true"></svg>
+        </div>
+        <div class="kc kc-purple">
+          <div class="kc-h"><span class="kc-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.6L21 7H6"/></svg></span>Số đơn</div>
+          <div class="kc-v" id="kc-orders">–</div>
+          <div class="kc-f"><span class="delta" id="kc-orders-d"></span><span class="kc-s" id="kc-orders-s">–</span></div>
+          <svg class="kc-sp" id="kc-orders-sp" preserveAspectRatio="none" aria-hidden="true"></svg>
+        </div>
+        <div class="kc kc-orange">
+          <div class="kc-h"><span class="kc-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg></span>Tỷ lệ huỷ đơn</div>
+          <div class="kc-v" id="kc-cancel">–</div>
+          <div class="kc-f"><span class="delta" id="kc-cancel-d"></span><span class="kc-s" id="kc-cancel-s">–</span></div>
+          <svg class="kc-sp" id="kc-cancel-sp" preserveAspectRatio="none" aria-hidden="true"></svg>
+        </div>
       </div>
-      <div class="card kpi"><div class="row"><span class="k-l">Tổng số đơn</span><span class="ico c-indigo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.6L21 7H6"/></svg></span></div>
-        <div class="k-v" id="k-orders">–</div><div class="k-s" id="k-orders-s">–</div></div>
-      <div class="card kpi"><div class="row"><span class="k-l">Sản phẩm bán ra</span><span class="ico c-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/></svg></span></div>
-        <div class="k-v" id="k-qty">–</div><div class="k-s" id="k-qty-s">–</div></div>
-      <div class="card kpi"><div class="row"><span class="k-l">GMV / đơn (AOV)</span><span class="ico c-teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></span></div>
-        <div class="k-v" id="k-aov">–</div><div class="k-s" id="k-aov-s">–</div></div>
-      <div class="card kpi"><div class="row"><span class="k-l">Tỷ lệ huỷ đơn</span><span class="ico c-rose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg></span></div>
-        <div class="k-v" id="k-cancel">–</div><div class="k-s" id="k-cancel-s">–</div></div>
+      <div class="delta-note" id="delta-note"></div>
+
+      <div class="grid">
+        <section class="card s5" id="theo-ngay">
+          <div class="chead"><div><h3>Doanh thu &amp; số đơn theo ngày</h3><div class="hint">Cột = GMV, đường = số đơn</div></div>
+            <div class="legend inline"><span class="li"><span class="dot" style="background:var(--indigo)"></span>GMV</span><span class="li"><span class="dot round" style="background:var(--rose)"></span>Số đơn</span></div></div>
+          <div class="chart" id="c-day"></div>
+        </section>
+        <section class="card s4">
+          <div class="chead"><div><h3>Cơ cấu doanh thu theo SKU</h3><div class="hint">Top 4 SKU và nhóm còn lại</div></div></div>
+          <div class="donutwrap"><div class="chart donut" id="c-skumix"></div><div class="legend" id="l-skumix"></div></div>
+        </section>
+        <section class="card s3">
+          <div class="chead"><div><h3>Sức khoẻ vận hành</h3></div><span class="tag" id="health-tag">–</span></div>
+          <div class="health" id="health"></div>
+        </section>
+
+        <section class="card s6">
+          <div class="chead"><div><h3>Top SKU trọng điểm</h3></div><button class="link" type="button" data-goto="product">Xem tất cả →</button></div>
+          <div class="tw"><table class="tbl-lite" id="t-top"><thead><tr><th>SKU</th><th>Tỷ trọng GMV</th><th class="num">Số đơn</th><th>Trạng thái</th></tr></thead><tbody></tbody></table></div>
+        </section>
+        <section class="card s6">
+          <div class="chead"><div><h3>KPI mục tiêu</h3><div class="hint">Bấm vào số ở cột Mục tiêu để sửa · trình duyệt sẽ nhớ</div></div><button class="link" type="button" id="btn-kpi-reset">Đặt lại</button></div>
+          <div class="tw"><table class="tbl-lite" id="t-kpi"><thead><tr><th>Mục tiêu</th><th class="num">Hiện tại</th><th class="num">Mục tiêu</th><th>Tiến độ</th></tr></thead><tbody></tbody></table></div>
+        </section>
+
+        <section class="card s12">
+          <div class="chead"><div><h3>Việc nên làm trước</h3><div class="hint">3 việc ưu tiên nhất từ phần Insight</div></div><button class="link" type="button" data-goto="insight">Xem tất cả →</button></div>
+          <div id="ov-acts"></div>
+        </section>
+      </div>
     </div>
 
-    <!-- INSIGHT -->
-    <section class="card s12 insight-wrap" id="insight">
-      <div class="chead">
-        <div><h3>Insight &amp; đề xuất</h3><div class="hint" id="ins-scope">–</div></div>
-        <div class="seg" id="seg-ins"><button type="button" data-v="plan" class="on">Việc cần làm</button><button type="button" data-v="list">Nhận định chi tiết</button></div>
+    <!-- ===== TAB: INSIGHT ===== -->
+    <div class="pane" data-pane="insight" hidden>
+      <section class="card insight-wrap" id="insight">
+        <div class="chead">
+          <div><h3>Insight &amp; đề xuất</h3><div class="hint" id="ins-scope">–</div></div>
+          <div class="seg" id="seg-ins"><button type="button" data-v="plan" class="on">Việc cần làm</button><button type="button" data-v="list">Nhận định chi tiết</button></div>
+        </div>
+        <div class="ins-top">
+          <div class="ins-sum" id="ins-summary"></div>
+          <div class="ins-counts" id="ins-counts"></div>
+        </div>
+        <div id="ins-plan"></div>
+        <div id="ins-list" hidden></div>
+      </section>
+    </div>
+
+    <!-- ===== TAB: SẢN PHẨM ===== -->
+    <div class="pane" data-pane="product" hidden>
+      <div class="grid">
+        <section class="card s7" id="sku">
+          <div class="chead"><div><h3>Top Seller SKU</h3><div class="hint">10 SKU đứng đầu theo chỉ số đang chọn</div></div>
+            <div class="seg" id="seg-sku"><button type="button" data-m="gmv" class="on">GMV</button><button type="button" data-m="orders">Số đơn</button><button type="button" data-m="quantity">Số lượng</button></div></div>
+          <div class="bars" id="c-sku"></div>
+        </section>
+        <section class="card s5" id="gia">
+          <div class="chead"><div><h3>Từ giá gốc đến tiền khách trả</h3><div class="hint">Trợ giá, voucher của shop và sàn (không tính quà tặng)</div></div></div>
+          <div class="bars wf" id="c-wf"></div>
+        </section>
+        <section class="card s12">
+          <div class="chead"><div><h3>Tổng hợp theo Seller SKU</h3><div class="hint">Bấm tiêu đề cột để sắp xếp · *Tỷ lệ huỷ tính trên mọi trạng thái</div></div>
+            <button class="btn" type="button" id="btn-csv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>Tải CSV</button></div>
+          <div class="tw"><table id="t-sku"><thead><tr>
+            <th class="sort" data-k="sku">Seller SKU<span class="ar"></span></th>
+            <th>Sản phẩm</th>
+            <th class="sort num" data-k="orders">Số đơn<span class="ar"></span></th>
+            <th class="sort num" data-k="quantity">SL<span class="ar"></span></th>
+            <th class="sort num" data-k="gmv">GMV (₫)<span class="ar"></span></th>
+            <th class="sort num" data-k="share">% GMV<span class="ar"></span></th>
+            <th class="sort num" data-k="aov">GMV/đơn (₫)<span class="ar"></span></th>
+            <th class="sort num" data-k="cancel">Tỷ lệ huỷ*<span class="ar"></span></th>
+          </tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+        </section>
       </div>
-      <div class="ins-top">
-        <div class="ins-sum" id="ins-summary"></div>
-        <div class="ins-counts" id="ins-counts"></div>
+    </div>
+
+    <!-- ===== TAB: KÊNH & KHÁCH HÀNG ===== -->
+    <div class="pane" data-pane="channel" hidden>
+      <div class="grid">
+        <section class="card s12" id="kenh">
+          <div class="chead"><div><h3>GMV theo kênh bán &amp; creator</h3><div class="hint">LIVE · Video · Thẻ sản phẩm · Affiliate</div></div></div>
+          <div class="split">
+            <div class="donutwrap"><div class="chart donut" id="c-channel"></div><div class="legend" id="l-channel"></div></div>
+            <div class="bars" id="c-creator"></div>
+          </div>
+        </section>
+        <section class="card s6">
+          <div class="chead"><div><h3>Giờ đặt đơn</h3><div class="hint">Khung tô cam = giờ vàng (3 giờ nhiều đơn nhất)</div></div></div>
+          <div class="chart" id="c-hour"></div>
+        </section>
+        <section class="card s6">
+          <div class="chead"><div><h3>Theo thứ trong tuần</h3><div class="hint">GMV theo ngày trong tuần</div></div></div>
+          <div class="chart" id="c-week"></div>
+        </section>
+        <section class="card s6">
+          <div class="chead"><div><h3>Khu vực mua nhiều nhất</h3><div class="hint">Top tỉnh/thành theo GMV</div></div></div>
+          <div class="bars" id="c-prov"></div>
+        </section>
+        <section class="card s6">
+          <div class="chead"><div><h3>Phương thức thanh toán</h3><div class="hint">Số đơn và tỷ lệ huỷ theo từng phương thức</div></div></div>
+          <div class="bars" id="c-pay"></div>
+        </section>
       </div>
-      <div id="ins-plan"></div>
-      <div id="ins-list" hidden></div>
-    </section>
+    </div>
 
-    <div class="grid">
-      <section class="card s8" id="theo-ngay">
-        <div class="chead"><div><h3>Doanh thu theo ngày</h3><div class="hint">Cột = GMV, đường = số đơn · rê chuột để xem chi tiết</div></div>
-          <div class="legend inline"><span class="li"><span class="dot" style="background:var(--indigo)"></span>GMV</span><span class="li"><span class="dot round" style="background:var(--rose)"></span>Số đơn</span></div></div>
-        <div class="chart" id="c-day"></div>
-      </section>
-      <section class="card s4">
-        <div class="chead"><div><h3>Cơ cấu trạng thái đơn</h3><div class="hint">Theo Substatus (hoặc Status), tính số đơn</div></div></div>
-        <div class="donutwrap"><div class="chart donut" id="c-status"></div><div class="legend" id="l-status"></div></div>
-      </section>
-
-      <section class="card s6">
-        <div class="chead"><div><h3>Giờ đặt đơn</h3><div class="hint">Số đơn theo giờ trong ngày · khung tô đậm = giờ vàng</div></div></div>
-        <div class="chart" id="c-hour"></div>
-      </section>
-      <section class="card s6">
-        <div class="chead"><div><h3>Theo thứ trong tuần</h3><div class="hint">GMV &amp; số đơn theo ngày trong tuần</div></div></div>
-        <div class="chart" id="c-week"></div>
-      </section>
-
-      <section class="card s7" id="sku">
-        <div class="chead"><div><h3>Top Seller SKU</h3><div class="hint">10 SKU đứng đầu theo chỉ số đang chọn</div></div>
-          <div class="seg" id="seg-sku"><button type="button" data-m="gmv" class="on">GMV</button><button type="button" data-m="orders">Số đơn</button><button type="button" data-m="quantity">Số lượng</button></div></div>
-        <div class="bars" id="c-sku"></div>
-      </section>
-      <section class="card s5" id="kenh">
-        <div class="chead"><div><h3>GMV theo kênh bán</h3><div class="hint">LIVE · Video · Thẻ sản phẩm…</div></div></div>
-        <div class="donutwrap"><div class="chart donut" id="c-channel"></div><div class="legend" id="l-channel"></div></div>
-        <div class="bars mt" id="c-creator"></div>
-      </section>
-
-      <section class="card s12">
-        <div class="chead"><div><h3>Tổng hợp theo Seller SKU</h3><div class="hint">Bấm tiêu đề cột để sắp xếp · *Tỷ lệ huỷ tính trên mọi trạng thái</div></div>
-          <button class="btn" type="button" id="btn-csv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>Tải CSV</button></div>
-        <div class="tw"><table id="t-sku"><thead><tr>
-          <th class="sort" data-k="sku">Seller SKU<span class="ar"></span></th>
-          <th>Sản phẩm</th>
-          <th class="sort num" data-k="orders">Số đơn<span class="ar"></span></th>
-          <th class="sort num" data-k="quantity">SL<span class="ar"></span></th>
-          <th class="sort num" data-k="gmv">GMV (₫)<span class="ar"></span></th>
-          <th class="sort num" data-k="share">% GMV<span class="ar"></span></th>
-          <th class="sort num" data-k="aov">GMV/đơn (₫)<span class="ar"></span></th>
-          <th class="sort num" data-k="cancel">Tỷ lệ huỷ*<span class="ar"></span></th>
-        </tr></thead><tbody></tbody><tfoot></tfoot></table></div>
-      </section>
-
-      <section class="card s6" id="gia">
-        <div class="chead"><div><h3>Từ giá gốc đến tiền khách trả</h3><div class="hint">Trợ giá, voucher của shop và sàn chiếm bao nhiêu % giá gốc (không tính quà tặng)</div></div></div>
-        <div class="bars wf" id="c-wf"></div>
-      </section>
-      <section class="card s6">
-        <div class="chead"><div><h3>Đơn huỷ</h3><div class="hint">Tỷ lệ huỷ (mọi trạng thái) và lý do huỷ</div></div></div>
-        <div class="gaugewrap"><div class="gauge" id="c-gauge"></div><div class="bars grow" id="c-reason"></div></div>
-      </section>
-      <section class="card s6">
-        <div class="chead"><div><h3>Phương thức thanh toán</h3><div class="hint">Số đơn và tỷ lệ huỷ theo từng phương thức</div></div></div>
-        <div class="bars" id="c-pay"></div>
-      </section>
-      <section class="card s6">
-        <div class="chead"><div><h3>Khu vực mua nhiều nhất</h3><div class="hint">Top tỉnh/thành theo GMV</div></div></div>
-        <div class="bars" id="c-prov"></div>
-      </section>
-
-      <section class="card s12" id="don">
-        <div class="chead"><div><h3>Danh sách đơn</h3><div class="hint">Mới nhất trước · theo bộ lọc đang chọn</div></div>
-          <div class="seg" id="seg-rows"><button type="button" data-n="10" class="on">10 đơn</button><button type="button" data-n="50">50</button><button type="button" data-n="all">Tất cả</button></div></div>
-        <div class="tw"><table id="t-orders"><thead><tr>
-          <th>Order ID</th><th>Ngày tạo</th><th>Seller SKU</th><th>Kênh</th><th>Creator</th><th class="num">SL</th><th class="num">GMV (₫)</th><th>Trạng thái</th>
-        </tr></thead><tbody></tbody></table></div>
-      </section>
+    <!-- ===== TAB: ĐƠN HÀNG & HUỶ ===== -->
+    <div class="pane" data-pane="orders" hidden>
+      <div class="grid">
+        <section class="card s5">
+          <div class="chead"><div><h3>Cơ cấu trạng thái đơn</h3><div class="hint">Tính theo số đơn</div></div></div>
+          <div class="donutwrap"><div class="chart donut" id="c-status"></div><div class="legend" id="l-status"></div></div>
+        </section>
+        <section class="card s7">
+          <div class="chead"><div><h3>Đơn huỷ</h3><div class="hint">Tỷ lệ huỷ (mọi trạng thái) và lý do huỷ</div></div></div>
+          <div class="gaugewrap"><div class="gauge" id="c-gauge"></div><div class="bars grow" id="c-reason"></div></div>
+        </section>
+        <section class="card s12" id="don">
+          <div class="chead"><div><h3>Danh sách đơn</h3><div class="hint">Mới nhất trước · theo bộ lọc và ô tìm kiếm</div></div>
+            <div class="seg" id="seg-rows"><button type="button" data-n="10" class="on">10 đơn</button><button type="button" data-n="50">50</button><button type="button" data-n="all">Tất cả</button></div></div>
+          <div class="tw"><table id="t-orders"><thead><tr>
+            <th>Order ID</th><th>Ngày tạo</th><th>Seller SKU</th><th>Kênh</th><th>Creator</th><th class="num">SL</th><th class="num">GMV (₫)</th><th>Trạng thái</th>
+          </tr></thead><tbody></tbody></table></div>
+        </section>
+      </div>
     </div>
 
     <details class="notes">
       <summary>Cách tính các chỉ số</summary>
       <ul>
-        <li>Số đơn: đếm Order ID không trùng (như COUNTIFS theo Seller SKU; mỗi đơn tính một lần cho mỗi SKU).</li>
-        <li>GMV: doanh số dòng SKU sau trợ giá. TikTok: “SKU Subtotal After Discount”. Shopee: “Tổng số tiền Người mua thanh toán” của từng dòng (giá ưu đãi × số lượng, chưa trừ voucher theo đơn). Chưa gồm phí ship. GMV hợp lệ = GMV của đơn không huỷ.</li>
+        <li>Số đơn: đếm mã đơn không trùng (như COUNTIFS theo Seller SKU; mỗi đơn tính một lần cho mỗi SKU).</li>
+        <li>GMV: doanh số dòng SKU sau trợ giá. TikTok: “SKU Subtotal After Discount”. Shopee: “Tổng số tiền Người mua thanh toán” của từng dòng. Chưa gồm phí ship. GMV hợp lệ = GMV của đơn không huỷ.</li>
+        <li>% thay đổi trên 4 thẻ màu: so sánh nửa sau với nửa đầu của khoảng ngày đang xem (cùng số ngày).</li>
+        <li>Tỷ lệ huỷ, sức khoẻ vận hành và insight tính trên mọi trạng thái, chỉ áp dụng bộ lọc kênh, ngành hàng và ngày.</li>
         <li>Quà tặng (dòng 0 ₫, ví dụ “[Quà tặng] …”) không tính vào SKU, số lượng bán và mức giảm giá.</li>
-        <li>Tỷ lệ huỷ: đơn có trạng thái huỷ ÷ tổng đơn, chỉ áp dụng bộ lọc kênh, ngành hàng và ngày (không theo bộ lọc trạng thái).</li>
-        <li>Insight &amp; đề xuất được tạo tự động theo quy tắc trong <code>insights.js</code> (có thể chỉnh ngưỡng). Đây là gợi ý để thảo luận, cần đối chiếu thêm với chi phí, tồn kho và kế hoạch campaign.</li>
+        <li>Insight &amp; đề xuất tạo tự động theo quy tắc trong <code>insights.js</code>; nên đối chiếu thêm chi phí, tồn kho và kế hoạch campaign.</li>
       </ul>
     </details>
   </main>

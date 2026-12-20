@@ -14,7 +14,8 @@ Web app tĩnh: kéo thả file xuất đơn (TikTok Shop, Shopee…) là có nga
 | Shopee | Rút gọn trạng thái dài (“Người mua xác nhận đã nhận được hàng…” thành “Đã nhận hàng”), tách bên huỷ và lý do huỷ, tính voucher shop/sàn theo đơn (không cộng trùng), bỏ dòng quà tặng 0 ₫ khỏi SKU và mức giảm giá. |
 | Ghép cột | Tự nhận cột theo tên (TikTok tiếng Anh, Shopee tiếng Việt). Nếu thiếu cột thì app mở hộp **Ghép cột** để chọn tay. |
 | Bộ lọc | Chọn nhiều mục cho Order Status, Substatus, Kênh bán, Ngành hàng, kèm khoảng ngày. Có nút nhanh: Tất cả, Đơn không huỷ, Đã giao, Chỉ đơn huỷ. |
-| KPI | GMV (và GMV hợp lệ), số đơn, sản phẩm bán ra, AOV, tỷ lệ huỷ |
+| Giao diện | Kiểu “CEO Cockpit”: thanh menu chia nhóm, ô tìm kiếm (Ctrl K), 5 tab (Tổng quan · Insight & đề xuất · Sản phẩm · Kênh & khách hàng · Đơn hàng & huỷ), lời chào có tên shop sửa được, chip bối cảnh |
+| KPI | 4 thẻ màu: GMV, GMV hợp lệ, số đơn, tỷ lệ huỷ, kèm % thay đổi (nửa sau so với nửa đầu khoảng ngày) và đường xu hướng. Sức khoẻ vận hành, Top SKU trọng điểm, KPI mục tiêu (sửa trực tiếp, trình duyệt tự nhớ) |
 | Biểu đồ | GMV và số đơn theo ngày, cơ cấu trạng thái, giờ vàng, thứ trong tuần, top SKU, kênh bán, top creator, từ giá gốc đến GMV, lý do huỷ, phương thức thanh toán, khu vực |
 | Bảng | Tổng hợp theo Seller SKU (sắp xếp được, tải CSV), danh sách đơn mới nhất |
 | Insight | Tab **Việc cần làm**: danh sách việc xếp theo mức ưu tiên (cao, vừa, nên làm), cùng mức thì việc liên quan nhiều GMV hơn lên trước, bấm vào để xem chi tiết và KPI. Tab **Nhận định chi tiết**: các nhận định gom theo Rủi ro, Cần chú ý, Tốt, Nhận định, mỗi dòng mở ra được. |
