@@ -184,6 +184,49 @@
     const t2 = S('text', { x: Z / 2, y: Z / 2 + 20, 'text-anchor': 'middle', 'font-size': 11.5 }, svg); t2.style.fill = 'var(--muted)'; t2.textContent = sub;
   };
 
+  /** Biểu đồ chồng 2 kỳ: A (đường đậm, có nền) và B (nét đứt). a, b: mảng số; labels: nhãn trục x; tipA/tipB(i): nhãn ngày */
+  OI.chartCompare = (el, a, b, o) => {
+    el.replaceChildren();
+    const n = Math.max(a.length, b.length);
+    if (!n || (!a.some(Boolean) && !b.some(Boolean))) return OI.empty(el, 'Hai kỳ đều không có đơn.');
+    const W = Math.max(300, el.clientWidth), H = 260, m = { l: 52, r: 14, t: 14, b: 30 };
+    const svg = S('svg', { width: W, height: H, role: 'img', 'aria-label': o.aria }, el);
+    const defs = S('defs', null, svg); const g = S('linearGradient', { id: 'gCmp', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+    const s1 = S('stop', { offset: 0 }, g); s1.style.stopColor = 'var(--indigo)'; s1.style.stopOpacity = .28;
+    const s2 = S('stop', { offset: 1 }, g); s2.style.stopColor = 'var(--indigo)'; s2.style.stopOpacity = 0;
+    const iw = W - m.l - m.r, ih = H - m.t - m.b;
+    const step = n > 1 ? iw / (n - 1) : 0;
+    const ymax = niceMax(Math.max(1, ...a, ...b) * 1.08);
+    const x = (i) => m.l + (n > 1 ? step * i : iw / 2), y = (v) => m.t + ih - (v / ymax) * ih;
+    for (let i = 0; i <= 4; i++) { const v = (ymax * i) / 4; S('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), class: 'gridline' }, svg); txt(svg, { x: m.l - 8, y: y(v), 'text-anchor': 'end', 'dominant-baseline': 'middle' }, o.fmt(v)); }
+    const every = Math.ceil(n / Math.max(1, Math.floor(iw / 44)));
+    for (let i = 0; i < n; i += every) txt(svg, { x: x(i), y: H - 8, 'text-anchor': 'middle' }, o.labels[i] || '');
+    const path = (arr) => arr.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(v).toFixed(1)).join('');
+    if (b.length) { const pb = S('path', { d: path(b), fill: 'none', 'stroke-width': 2.2, 'stroke-dasharray': '6 5', 'stroke-linejoin': 'round' }, svg); pb.style.stroke = 'var(--slate)'; }
+    if (a.length) {
+      const area = S('path', { d: path(a) + `L${x(a.length - 1)},${y(0)}L${x(0)},${y(0)}Z` }, svg); area.style.fill = 'url(#gCmp)';
+      const pa = S('path', { d: path(a), fill: 'none', 'stroke-width': 2.6, 'stroke-linejoin': 'round' }, svg); pa.style.stroke = 'var(--indigo)';
+    }
+    if (n <= 40) {
+      b.forEach((v, i) => { const c = S('circle', { cx: x(i), cy: y(v), r: 3 }, svg); c.style.fill = 'var(--card)'; c.style.stroke = 'var(--slate)'; c.setAttribute('stroke-width', 2); });
+      a.forEach((v, i) => { const c = S('circle', { cx: x(i), cy: y(v), r: 3.5 }, svg); c.style.fill = 'var(--card)'; c.style.stroke = 'var(--indigo)'; c.setAttribute('stroke-width', 2); });
+    }
+    const guide = S('line', { y1: m.t, y2: m.t + ih, opacity: 0 }, svg); guide.style.stroke = 'var(--muted)'; guide.setAttribute('stroke-dasharray', '3 3');
+    const hw = n > 1 ? step : iw;
+    for (let i = 0; i < n; i++) {
+      const r = S('rect', { x: x(i) - hw / 2, y: m.t, width: hw, height: ih, fill: 'transparent' }, svg);
+      r.addEventListener('pointermove', (ev) => {
+        guide.setAttribute('x1', x(i)); guide.setAttribute('x2', x(i)); guide.setAttribute('opacity', .6);
+        const lines = [];
+        if (i < a.length) lines.push(['A · ' + o.tipA(i), o.fmtFull(a[i])]);
+        if (i < b.length) lines.push(['B · ' + o.tipB(i), o.fmtFull(b[i])]);
+        if (i < a.length && i < b.length && b[i]) lines.push(['Chênh lệch', F.pct((a[i] / b[i] - 1) * 100)]);
+        OI.showTip(ev, o.labels[i] || '', lines);
+      });
+      r.addEventListener('pointerleave', () => { guide.setAttribute('opacity', 0); OI.hideTip(); });
+    }
+  };
+
   /** Đường nhỏ (sparkline) màu trắng trong thẻ KPI. values: mảng số */
   let sparkId = 0;
   OI.spark = (svg, values) => {

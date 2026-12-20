@@ -59,7 +59,6 @@
       <div><h3>Ghép cột dữ liệu</h3><div class="hint" id="mapper-hint"></div></div>
       <button class="icon-btn" type="button" id="mapper-close" aria-label="Đóng">✕</button>
     </div>
-    <label class="mapper-file-label">File đang ghép <select id="mapper-file"></select></label>
     <div class="modal-body"><table class="map-table"><thead><tr><th>Trường</th><th>Cột trong file</th><th>Ví dụ</th></tr></thead><tbody id="mapper-rows"></tbody></table></div>
     <div class="modal-foot"><span class="hint">* là bắt buộc</span><button class="btn primary" type="button" id="mapper-apply">Áp dụng &amp; xem dashboard</button></div>
   </div>
@@ -75,6 +74,7 @@
     <nav class="nav" id="nav">
       <a href="#overview" data-tab="overview" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Tổng quan</a>
       <div class="nav-h">Phân tích</div>
+      <a href="#compare" data-tab="compare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4v16M17 4v16M3 8h8M13 16h8"/><path d="M8 5L7 4 6 5M18 19l-1 1-1-1"/></svg>So sánh kỳ</a>
       <a href="#insight" data-tab="insight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>Insight &amp; đề xuất</a>
       <a href="#product" data-tab="product"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8"/></svg>Sản phẩm (SKU)</a>
       <a href="#channel" data-tab="channel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg>Kênh &amp; khách hàng</a>
@@ -92,7 +92,7 @@
       <button class="icon-btn burger" id="burger" type="button" aria-label="Mở menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
       <label class="search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input id="q" type="search" placeholder="Tìm trong bảng: mã đơn, SKU…" aria-label="Tìm trong bảng, không thay đổi KPI" autocomplete="off">
+        <input id="q" type="search" placeholder="Tìm mã đơn, SKU, tên sản phẩm…" autocomplete="off">
         <kbd>Ctrl K</kbd>
       </label>
       <div class="top-actions">
@@ -118,6 +118,7 @@
 
     <nav class="tabs" id="tabs" role="tablist">
       <button type="button" role="tab" data-tab="overview" class="on">Tổng quan</button>
+      <button type="button" role="tab" data-tab="compare">So sánh kỳ</button>
       <button type="button" role="tab" data-tab="insight">Insight &amp; đề xuất</button>
       <button type="button" role="tab" data-tab="product">Sản phẩm (SKU)</button>
       <button type="button" role="tab" data-tab="channel">Kênh &amp; khách hàng</button>
@@ -144,14 +145,6 @@
       <div class="chips" id="chips"></div>
     </div>
 
-    <p class="scope-note">Tìm kiếm chỉ áp dụng cho bảng và danh sách Top SKU. Tỷ lệ huỷ, sức khoẻ vận hành và insight tính trên <strong>mọi trạng thái</strong>, theo bộ lọc ngày/kênh/ngành hàng. GMV không huỷ có thể gồm đơn trả/hoàn.</p>
-    <details class="data-quality" open>
-      <summary id="quality-summary">Kiểm tra dữ liệu</summary>
-      <div id="quality-stats" class="quality-stats"></div>
-      <div class="table-wrap"><table><thead><tr><th>File</th><th>Sheet</th><th>Dòng đọc được</th><th>Trùng đã thay</th><th>Bị bỏ</th></tr></thead><tbody id="quality-files"></tbody></table></div>
-      <p class="hint">Thứ tự file trong bảng là thứ tự gộp: dòng trùng giữ bản ở file sau. Voucher tính một lần mỗi đơn. Dòng bị bỏ không gồm dòng trắng. Khi áp dụng khoảng ngày, dòng thiếu/ngày lỗi được loại khỏi KPI; khi bỏ lọc ngày, chúng vẫn được tính. Dòng thiếu giờ không dùng để xác định giờ vàng.</p>
-    </details>
-
     <!-- ===== TAB: TỔNG QUAN ===== -->
     <div class="pane" data-pane="overview">
       <div class="kpi4">
@@ -162,7 +155,7 @@
           <svg class="kc-sp" id="kc-gmv-sp" preserveAspectRatio="none" aria-hidden="true"></svg>
         </div>
         <div class="kc kc-green">
-          <div class="kc-h"><span class="kc-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span>GMV không huỷ</div>
+          <div class="kc-h"><span class="kc-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span>GMV hợp lệ (không huỷ)</div>
           <div class="kc-v" id="kc-valid">–</div>
           <div class="kc-f"><span class="delta" id="kc-valid-d"></span><span class="kc-s" id="kc-valid-s">–</span></div>
           <svg class="kc-sp" id="kc-valid-sp" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -174,16 +167,13 @@
           <svg class="kc-sp" id="kc-orders-sp" preserveAspectRatio="none" aria-hidden="true"></svg>
         </div>
         <div class="kc kc-orange">
-          <div class="kc-h"><span class="kc-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg></span>Tỷ lệ huỷ · mọi trạng thái</div>
+          <div class="kc-h"><span class="kc-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg></span>Tỷ lệ huỷ đơn</div>
           <div class="kc-v" id="kc-cancel">–</div>
           <div class="kc-f"><span class="delta" id="kc-cancel-d"></span><span class="kc-s" id="kc-cancel-s">–</span></div>
           <svg class="kc-sp" id="kc-cancel-sp" preserveAspectRatio="none" aria-hidden="true"></svg>
         </div>
       </div>
-      <div class="comparison-controls"><label for="compare-mode">So sánh KPI với</label>
-        <select id="compare-mode"><option value="previous">Kỳ liền trước (cùng số ngày)</option><option value="halves">Nửa đầu khoảng đang xem</option><option value="none">Không so sánh</option></select>
-      </div>
-      <div class="delta-note" id="delta-note" aria-live="polite"></div>
+      <div class="delta-note" id="delta-note"></div>
 
       <div class="grid">
         <section class="card s5" id="theo-ngay">
@@ -212,6 +202,53 @@
         <section class="card s12">
           <div class="chead"><div><h3>Việc nên làm trước</h3><div class="hint">3 việc ưu tiên nhất từ phần Insight</div></div><button class="link" type="button" data-goto="insight">Xem tất cả →</button></div>
           <div id="ov-acts"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ===== TAB: SO SÁNH KỲ ===== -->
+    <div class="pane" data-pane="compare" hidden>
+      <section class="card cmp-ctl">
+        <div class="chead">
+          <div><h3>So sánh hai khoảng thời gian</h3><div class="hint">Mọi số liệu trong tab này chỉ tính trong đúng 2 khoảng đã chọn (vẫn theo bộ lọc trạng thái, kênh ở trên; không theo ô Từ ngày/Đến ngày).</div></div>
+          <div class="seg" id="cmp-mode"><button type="button" data-m="day">Ngày</button><button type="button" data-m="week">Tuần</button><button type="button" data-m="month">Tháng</button><button type="button" data-m="custom">Tuỳ chọn</button></div>
+        </div>
+        <div class="cmp-pick">
+          <div class="cmp-side"><span class="cmp-tag a">Kỳ A</span><div class="cmp-in" id="cmp-a"></div></div>
+          <button class="icon-btn" type="button" id="cmp-swap" title="Đổi chiều A ⇄ B" aria-label="Đổi chiều hai kỳ">⇄</button>
+          <div class="cmp-side"><span class="cmp-tag b">Kỳ B · so với</span><div class="cmp-in" id="cmp-b"></div></div>
+        </div>
+        <div class="cmp-quick"><span class="hint">Chọn nhanh kỳ B theo kỳ A:</span>
+          <button class="preset" type="button" data-q="prev">Kỳ liền trước</button>
+          <button class="preset" type="button" data-q="w1">Lùi 7 ngày</button>
+          <button class="preset" type="button" data-q="m1">Cùng kỳ tháng trước</button>
+        </div>
+        <div class="cmp-warn" id="cmp-warn" hidden></div>
+      </section>
+
+      <div class="cmp-story" id="cmp-story"></div>
+      <div class="cmp-cards" id="cmp-cards"></div>
+
+      <div class="grid">
+        <section class="card s8">
+          <div class="chead"><div><h3 id="cmp-chart-t">Diễn biến theo ngày</h3><div class="hint" id="cmp-chart-h">Ngày thứ 1, 2, 3… của mỗi kỳ đặt cạnh nhau</div></div>
+            <div class="seg" id="cmp-metric"><button type="button" data-v="gmv" class="on">GMV</button><button type="button" data-v="orders">Số đơn</button></div></div>
+          <div class="legend inline cmp-leg"><span class="li"><span class="dot" style="background:var(--indigo)"></span><b id="cmp-la">A</b></span><span class="li"><span class="dot dash"></span><span id="cmp-lb">B</span></span></div>
+          <div class="chart" id="c-cmp"></div>
+        </section>
+        <section class="card s4">
+          <div class="chead"><div><h3>Vì sao GMV thay đổi?</h3><div class="hint">GMV = số đơn × giá trị đơn (AOV)</div></div></div>
+          <div id="cmp-why"></div>
+        </section>
+        <section class="card s12">
+          <div class="chead"><div><h3>So sánh theo Seller SKU</h3><div class="hint">Xếp theo mức thay đổi GMV lớn nhất · ô tìm kiếm phía trên lọc được SKU</div></div>
+            <div class="seg" id="cmp-skuf"><button type="button" data-v="all" class="on">Tất cả</button><button type="button" data-v="up">Tăng</button><button type="button" data-v="down">Giảm</button></div></div>
+          <div class="tw"><table id="t-cmp"><thead><tr><th>Seller SKU</th><th class="num">GMV kỳ A</th><th class="num">GMV kỳ B</th><th>Chênh lệch GMV</th><th class="num">%</th><th class="num">Đơn A</th><th class="num">Đơn B</th></tr></thead><tbody></tbody></table></div>
+          <button class="more-btn" type="button" id="cmp-more" hidden></button>
+        </section>
+        <section class="card s12" id="cmp-ch-card">
+          <div class="chead"><div><h3>So sánh theo kênh bán</h3></div></div>
+          <div class="tw"><table id="t-cmp-ch"><thead><tr><th>Kênh</th><th class="num">GMV kỳ A</th><th class="num">GMV kỳ B</th><th>Chênh lệch GMV</th><th class="num">%</th><th class="num">Đơn A</th><th class="num">Đơn B</th></tr></thead><tbody></tbody></table></div>
         </section>
       </div>
     </div>
@@ -272,7 +309,7 @@
           </div>
         </section>
         <section class="card s6">
-          <div class="chead"><div><h3>Giờ đặt đơn</h3><div class="hint" id="hour-note">Chỉ tính dòng có giờ xác định</div></div></div>
+          <div class="chead"><div><h3>Giờ đặt đơn</h3><div class="hint">Khung tô cam = giờ vàng (3 giờ nhiều đơn nhất)</div></div></div>
           <div class="chart" id="c-hour"></div>
         </section>
         <section class="card s6">
@@ -316,7 +353,7 @@
       <ul>
         <li>Số đơn: đếm mã đơn không trùng (như COUNTIFS theo Seller SKU; mỗi đơn tính một lần cho mỗi SKU).</li>
         <li>GMV: doanh số dòng SKU sau trợ giá. TikTok: “SKU Subtotal After Discount”. Shopee: “Tổng số tiền Người mua thanh toán” của từng dòng. Chưa gồm phí ship. GMV hợp lệ = GMV của đơn không huỷ.</li>
-        <li>% thay đổi trên 4 thẻ màu: so sánh nửa sau với nửa đầu của khoảng ngày đang xem (cùng số ngày).</li>
+        <li>% thay đổi trên 4 thẻ màu: so với kỳ liền trước có cùng số ngày (ví dụ xem 01–30/11 thì so với 02–31/10). Nếu file không có dữ liệu kỳ trước, app ẩn % và báo rõ. Muốn so ngày/tuần/tháng/cùng kỳ: dùng tab So sánh kỳ.</li>
         <li>Tỷ lệ huỷ, sức khoẻ vận hành và insight tính trên mọi trạng thái, chỉ áp dụng bộ lọc kênh, ngành hàng và ngày.</li>
         <li>Quà tặng (dòng 0 ₫, ví dụ “[Quà tặng] …”) không tính vào SKU, số lượng bán và mức giảm giá.</li>
         <li>Insight &amp; đề xuất tạo tự động theo quy tắc trong <code>insights.js</code>; nên đối chiếu thêm chi phí, tồn kho và kế hoạch campaign.</li>

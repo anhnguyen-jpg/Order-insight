@@ -9,9 +9,8 @@
     if (!skipStatus && s.substatus && !s.substatus.includes(r.substatus)) return false;
     if (s.channel && !s.channel.includes(r.channel)) return false;
     if (s.category && !s.category.includes(r.category)) return false;
-    if ((state.from || state.to) && !r.date) return false;
-    if (state.from && r.date < state.from) return false;
-    if (state.to && r.date > state.to) return false;
+    if (state.from && r.date && r.date < state.from) return false;
+    if (state.to && r.date && r.date > state.to) return false;
     return true;
   };
 
@@ -72,37 +71,14 @@
       .map(([name, rs]) => ({ name, orders: OI.uniq(rs.map((r) => r.order_id)) }))
       .sort((a, b) => b.orders - a.orders);
 
-    /* So sánh các kỳ có ngày cụ thể; không dùng đơn thiếu ngày. */
-    let halves = null, comparisonNote = '';
-    const mode = state.compare || 'previous';
-    if (mode !== 'none' && d0 && d1 && d0 <= d1) {
-      const shift = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
-      const length = Math.round((Date.parse(d1) - Date.parse(d0)) / 864e5) + 1;
-      let curFrom = d0, curTo = d1, prevFrom, prevTo;
-      if (mode === 'halves' && length >= 2) {
-        const n = Math.floor(length / 2);
-        prevFrom = d0; prevTo = shift(d0, n - 1); curFrom = shift(d1, 1 - n);
-      } else if (mode === 'previous') {
-        prevTo = shift(d0, -1); prevFrom = shift(d0, -length);
-      }
-      const rangeLabel = (a, b) => OI.fmt.dmy(a) + ' – ' + OI.fmt.dmy(b);
-      if (prevFrom) {
-        comparisonNote = 'So sánh ' + rangeLabel(curFrom, curTo) + ' với ' + rangeLabel(prevFrom, prevTo) + '.';
-        if (prevFrom < dates[0] || prevTo > dates[dates.length - 1]) {
-          comparisonNote += ' Chưa đủ khoảng dữ liệu kỳ trước để tính %; hãy nạp thêm file hoặc chọn khoảng ngày ngắn hơn.';
-        } else {
-          const totals = (from, to) => {
-            const inRange = (r) => r.date && r.date >= from && r.date <= to;
-            const filter = OI.makeFilter({ ...state, from, to });
-            const a = OI.agg(rows.filter((r) => inRange(r) && filter(r)));
-            const s = OI.agg(rows.filter((r) => inRange(r) && filter(r, true)));
-            return { ...a, sOrders: s.orders, sCancelled: s.cancelled };
-          };
-          halves = { cur: totals(curFrom, curTo), prev: totals(prevFrom, prevTo) };
-          if (mode === 'halves' && length % 2) comparisonNote += ' Bỏ ngày giữa để hai kỳ có cùng số ngày.';
-          comparisonNote += ' Ngày không có đơn trong khoảng dữ liệu được tính là 0; không gồm dòng thiếu ngày.';
-        }
-      } else comparisonNote = 'Cần ít nhất 2 ngày để so sánh hai nửa kỳ.';
+    /* So sánh nửa sau với nửa đầu của khoảng ngày đang xem (cùng số ngày) */
+    let halves = null;
+    if (day.length >= 2) {
+      const n = Math.floor(day.length / 2);
+      const pick = (arr) => arr.reduce((m, d) => {
+        m.gmv += d.gmv; m.gmvValid += d.gmvValid; m.orders += d.orders; m.sOrders += d.sOrders; m.sCancelled += d.sCancelled; return m;
+      }, { gmv: 0, gmvValid: 0, orders: 0, sOrders: 0, sCancelled: 0 });
+      halves = { n, prev: pick(day.slice(0, n)), cur: pick(day.slice(day.length - n)) };
     }
 
     /* Sức khoẻ vận hành (tính trên mọi trạng thái) */
@@ -136,7 +112,7 @@
     };
 
     return {
-      halves, comparisonNote, health, skuMix, ctx,
+      halves, health, skuMix, ctx,
       f, scope, A, S, ALL, sku, day, hour, week: weekOrdered, reasons,
       status: group('substatus').sort((a, b) => b.orders - a.orders),
       channel: group('channel').sort((a, b) => b.gmv - a.gmv),
@@ -149,6 +125,71 @@
           shopVoucher: OI.sum(f, (r) => r.shop_voucher), platVoucher: OI.sum(f, (r) => r.platform_voucher) };
       })(),
       gifts: { lines: f.filter((r) => r.isGift).length, qty: OI.sum(f.filter((r) => r.isGift), (r) => r.quantity), orders: OI.uniq(f.filter((r) => r.isGift).map((r) => r.order_id)) },
+    };
+  };
+})(window.OI);
+
+/* ===== So sánh kỳ: tiện ích ngày & số liệu cho một khoảng ngày bất kỳ ===== */
+(function (OI) {
+  'use strict';
+  const D = {};
+  const toD = (iso) => new Date(iso + 'T00:00:00Z');
+  const toI = (d) => d.toISOString().slice(0, 10);
+  D.add = (iso, n) => { const d = toD(iso); d.setUTCDate(d.getUTCDate() + n); return toI(d); };
+  D.diff = (a, b) => Math.round((toD(b) - toD(a)) / 864e5); // số ngày từ a đến b
+  D.len = (r) => D.diff(r.from, r.to) + 1;
+  D.monday = (iso) => { const d = toD(iso); const w = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - w); return toI(d); };
+  D.monthStart = (iso) => iso.slice(0, 8) + '01';
+  D.monthEnd = (iso) => { const d = toD(D.monthStart(iso)); d.setUTCMonth(d.getUTCMonth() + 1); d.setUTCDate(0); return toI(d); };
+  /** Lùi/tiến n tháng, giữ ngày trong tháng (ngày 31 → ngày cuối tháng nếu tháng đích ngắn hơn) */
+  D.shiftMonth = (iso, n) => {
+    const y = +iso.slice(0, 4), m = +iso.slice(5, 7) - 1 + n, day = +iso.slice(8, 10);
+    const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    return toI(new Date(Date.UTC(y, m, Math.min(day, last))));
+  };
+  D.isoWeek = (iso) => { const d = toD(iso); d.setUTCDate(d.getUTCDate() + 3 - ((d.getUTCDay() + 6) % 7)); const y = new Date(Date.UTC(d.getUTCFullYear(), 0, 4)); return 1 + Math.round(((d - y) / 864e5 - 3 + ((y.getUTCDay() + 6) % 7)) / 7); };
+  D.dows = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+  D.dow = (iso) => D.dows[toD(iso).getUTCDay()];
+  D.label = (r) => (r.from === r.to ? D.dow(r.from) + ' ' + OI.fmt.dmy(r.from) : OI.fmt.dm(r.from) + ' – ' + OI.fmt.dmy(r.to));
+  OI.D = D;
+
+  /**
+   * Số liệu cho đúng khoảng [from, to], vẫn theo bộ lọc trạng thái/kênh/ngành hàng (bỏ qua ô ngày chung).
+   * Trả về cả số liệu theo ngày (hoặc theo giờ khi chỉ có 1 ngày), theo SKU và theo kênh.
+   */
+  OI.period = (rows, state, range, bounds) => {
+    const st = { ...state, from: '', to: '' };
+    const keep = OI.makeFilter(st);
+    const inR = (r) => r.date && r.date >= range.from && r.date <= range.to;
+    const f = rows.filter((r) => inR(r) && keep(r));
+    const scope = rows.filter((r) => inR(r) && keep(r, true));
+    const A = OI.agg(f), S = OI.agg(scope);
+    const days = D.len(range);
+    // Phần nào của kỳ có dữ liệu trong file
+    const covFrom = range.from < bounds.min ? bounds.min : range.from;
+    const covTo = range.to > bounds.max ? bounds.max : range.to;
+    const covered = covFrom <= covTo ? D.diff(covFrom, covTo) + 1 : 0;
+    // Theo ngày (index 0..days-1) và theo giờ
+    const byDay = OI.groupBy(f, (r) => r.date);
+    const daily = [];
+    for (let i = 0; i < days; i++) {
+      const iso = D.add(range.from, i), a = OI.agg(byDay.get(iso) || []);
+      daily.push({ date: iso, gmv: a.gmv, orders: a.orders, gmvValid: a.gmvValid, inData: iso >= bounds.min && iso <= bounds.max });
+    }
+    const hourly = Array.from({ length: 24 }, (_, h) => ({ h, ids: new Set(), gmv: 0 }));
+    f.forEach((r) => { if (r.hour != null) { hourly[r.hour].ids.add(r.order_id); hourly[r.hour].gmv += r.gmv; } });
+    hourly.forEach((o) => { o.orders = o.ids.size; delete o.ids; });
+    const sku = new Map();
+    [...OI.groupBy(f.filter((r) => !r.isGift), (r) => r.sku)].forEach(([k, rs]) => { const a = OI.agg(rs); sku.set(k, { sku: k, product: rs[0].product, gmv: a.gmv, orders: a.orders, qty: a.qty, cancelled: a.cancelled }); });
+    const channel = new Map();
+    [...OI.groupBy(f, (r) => r.channel)].forEach(([k, rs]) => { const a = OI.agg(rs); channel.set(k, { name: k, gmv: a.gmv, orders: a.orders }); });
+    return {
+      range, days, covered, f, A, S,
+      aov: A.orders ? A.gmv / A.orders : 0,
+      aovValid: A.valid ? A.gmvValid / A.valid : 0,
+      perDayGmv: covered ? A.gmv / covered : 0,
+      perDayOrders: covered ? A.orders / covered : 0,
+      daily, hourly, sku, channel,
     };
   };
 })(window.OI);

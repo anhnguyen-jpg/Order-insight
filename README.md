@@ -12,10 +12,11 @@ Web app tĩnh: kéo thả file xuất đơn (TikTok Shop, Shopee…) là có nga
 |---|---|
 | Nạp dữ liệu | Bước 1: chọn sàn (TikTok Shop / Shopee). Bước 2: kéo thả `.xlsx`, `.xls`, `.csv`. Nếu chọn nhầm sàn, app phát hiện và hỏi lại. Chọn nhiều file một lúc thì app tự gộp và bỏ dòng trùng. |
 | Shopee | Rút gọn trạng thái dài (“Người mua xác nhận đã nhận được hàng…” thành “Đã nhận hàng”), tách bên huỷ và lý do huỷ, tính voucher shop/sàn theo đơn (không cộng trùng), bỏ dòng quà tặng 0 ₫ khỏi SKU và mức giảm giá. |
-| Ghép cột | Tự nhận cột theo tên (TikTok tiếng Anh, Shopee tiếng Việt). Ghép cột riêng cho từng file; nếu thiếu cột thì app mở hộp **Ghép cột** đúng file cần sửa. Không gộp file khác sàn trong cùng lượt nhập. |
+| Ghép cột | Tự nhận cột theo tên (TikTok tiếng Anh, Shopee tiếng Việt). Nếu thiếu cột thì app mở hộp **Ghép cột** để chọn tay. |
 | Bộ lọc | Chọn nhiều mục cho Order Status, Substatus, Kênh bán, Ngành hàng, kèm khoảng ngày. Có nút nhanh: Tất cả, Đơn không huỷ, Đã giao, Chỉ đơn huỷ. |
 | Giao diện | Kiểu “CEO Cockpit”: thanh menu chia nhóm, ô tìm kiếm (Ctrl K), 5 tab (Tổng quan · Insight & đề xuất · Sản phẩm · Kênh & khách hàng · Đơn hàng & huỷ), lời chào có tên shop sửa được, chip bối cảnh |
-| KPI | 4 thẻ màu: GMV, GMV hợp lệ, số đơn, tỷ lệ huỷ, kèm % thay đổi (chọn kỳ liền trước cùng số ngày, hai nửa khoảng đang xem, hoặc tắt so sánh; hiển thị ngày cụ thể) và đường xu hướng. Sức khoẻ vận hành, Top SKU trọng điểm, KPI mục tiêu (sửa trực tiếp, trình duyệt tự nhớ) |
+| KPI | 4 thẻ màu: GMV, GMV hợp lệ, số đơn, tỷ lệ huỷ, kèm % thay đổi (so với kỳ liền trước cùng số ngày; ẩn nếu file không có dữ liệu kỳ trước) và đường xu hướng. Sức khoẻ vận hành, Top SKU trọng điểm, KPI mục tiêu (sửa trực tiếp, trình duyệt tự nhớ) |
+| So sánh kỳ | So 2 khoảng thời gian: theo Ngày (kèm diễn biến theo giờ), Tuần, Tháng hoặc Tuỳ chọn (kỳ liền trước, lùi 7 ngày, cùng kỳ tháng trước). Mọi số liệu chỉ tính trong đúng 2 khoảng đã chọn: 8 thẻ so sánh, biểu đồ chồng 2 kỳ, phân tách GMV thay đổi do số đơn / do AOV, bảng SKU và kênh tăng giảm. Cảnh báo khi kỳ nào thiếu dữ liệu trong file. Muốn so với tháng trước: tải cùng lúc file của cả 2 tháng |
 | Biểu đồ | GMV và số đơn theo ngày, cơ cấu trạng thái, giờ vàng, thứ trong tuần, top SKU, kênh bán, top creator, từ giá gốc đến GMV, lý do huỷ, phương thức thanh toán, khu vực |
 | Bảng | Tổng hợp theo Seller SKU (sắp xếp được, tải CSV), danh sách đơn mới nhất |
 | Insight | Tab **Việc cần làm**: danh sách việc xếp theo mức ưu tiên (cao, vừa, nên làm), cùng mức thì việc liên quan nhiều GMV hơn lên trước, bấm vào để xem chi tiết và KPI. Tab **Nhận định chi tiết**: các nhận định gom theo Rủi ro, Cần chú ý, Tốt, Nhận định, mỗi dòng mở ra được. |
@@ -26,7 +27,7 @@ Web app tĩnh: kéo thả file xuất đơn (TikTok Shop, Shopee…) là có nga
 - **Số đơn** = số mã đơn (Order ID) không trùng. Đây là kiểu COUNTIFS theo Seller SKU: mỗi đơn tính một lần cho mỗi SKU.
 - **GMV** = doanh số dòng SKU sau trợ giá, chưa gồm phí ship. TikTok: `SKU Subtotal After Discount`. Shopee: `Tổng số tiền Người mua thanh toán` của từng dòng (giá ưu đãi × số lượng). Voucher theo đơn của Shopee hiện riêng trong biểu đồ “Từ giá gốc đến tiền khách trả”.
 - **Quà tặng** (dòng 0 ₫, ví dụ “[Quà tặng] …”) không tính vào SKU, số lượng bán và mức giảm giá.
-- **GMV không huỷ** = GMV của các đơn không bị huỷ, có thể gồm đơn trả/hoàn. Đây không phải doanh thu thực nhận.
+- **GMV hợp lệ** = GMV của các đơn không bị huỷ.
 - **Tỷ lệ huỷ** và **Insight** tính trên mọi trạng thái, có áp bộ lọc kênh, ngành hàng và ngày (không áp bộ lọc trạng thái, vì như vậy mới đo được huỷ đơn).
 
 ## Chạy thử trên máy
@@ -70,17 +71,17 @@ Vào *Workers & Pages → Create → Pages → Upload assets* rồi kéo thư m�
 ## Cấu trúc thư mục
 
 ```
-order-insight/          (tất cả file nằm chung một chỗ, không có thư mục con)
+order-insight/
 ├── index.html          # giao diện
-├── style.css           # giao diện + biến màu sáng/tối
-├── utils.js            # định dạng số, ngày, chuẩn hoá chữ
-├── parser.js           # đọc file, tìm tiêu đề, ghép cột (FIELDS, PLATFORMS)
-├── metrics.js          # tính số liệu theo bộ lọc
-├── insights.js         # quy tắc insight & đề xuất (CONFIG)
-├── charts.js           # biểu đồ SVG
-├── app.js              # điều khiển giao diện
-├── xlsx.full.min.js    # SheetJS 0.20.3 (đọc Excel)
-└── xlsx.LICENSE        # giấy phép Apache-2.0 của SheetJS
+├── style.css       # giao diện + biến màu sáng/tối
+├── js/
+│   ├── utils.js        # định dạng số, ngày, chuẩn hoá chữ
+│   ├── parser.js       # đọc file, tìm tiêu đề, ghép cột (FIELDS)
+│   ├── metrics.js      # tính số liệu theo bộ lọc
+│   ├── insights.js     # quy tắc insight & đề xuất (CONFIG)
+│   ├── charts.js       # biểu đồ SVG
+│   └── app.js          # điều khiển giao diện
+└── xlsx.full.min.js   # SheetJS 0.20.3 (đọc Excel), giấy phép Apache-2.0
 ```
 
 ## Tuỳ chỉnh

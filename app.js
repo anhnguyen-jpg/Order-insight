@@ -8,7 +8,8 @@
   const state = {
     files: [], detect: [], mapping: {}, platform: '', rows: [], hasSub: false,
     sel: { status: null, substatus: null, channel: null, category: null },
-    from: '', to: '', q: '', tab: 'overview', compare: 'previous', mapperIndex: 0,
+    from: '', to: '', q: '', tab: 'overview', bounds: { min: '', max: '' },
+    cmp: { mode: '', a: null, b: null, metric: 'gmv', skuF: 'all', skuAll: false },
     skuMetric: 'gmv', skuSort: { k: 'gmv', dir: -1 }, rowLimit: 10, insView: 'plan', last: null, ins: null,
   };
   const COLS = { status: 'status', substatus: 'substatus', channel: 'channel', category: 'category' };
@@ -95,31 +96,29 @@
     const det = state.files.map((f) => OI.detect(f.rows, platform));
     state.detect = det;
     state.mapping = { ...det[0].mapping };
-    const detectedPlatform = det.find((d) => d.sniffed);
-    const mixed = det.findIndex((d) => d.sniffed && detectedPlatform && d.sniffed !== detectedPlatform.sniffed);
-    if (mixed >= 0) { $('#screen-dash').hidden = true; $('#screen-upload').hidden = false; say('File “' + state.files[mixed].name + '” thuộc sàn khác. Hãy nạp riêng từng sàn.', true); return; }
-    const missingIndex = det.findIndex((d) => OI.missingRequired(d.mapping).length);
-    if (missingIndex >= 0) { say(''); openMapper('Cần ghép các cột bắt buộc của file này.', missingIndex); return; }
+    const miss = OI.missingRequired(state.mapping);
+    if (miss.length) { say(''); openMapper('Chưa nhận ra: ' + miss.map((m) => m.label).join(', ') + '. Hãy chọn cột tương ứng.'); return; }
     build();
   }
 
   function build() {
     const headerRows = state.files.map((f, i) => state.detect[i].headerRow);
-    const rows = OI.normalize(state.files, state.detect.map((d) => d.mapping), headerRows);
+    const rows = OI.normalize(state.files, state.mapping, headerRows);
     if (!rows.length) { $('#screen-dash').hidden = true; $('#screen-upload').hidden = false; say('Không tìm thấy dòng đơn hàng nào. Kiểm tra lại file hoặc bấm “Ghép cột”.', true); return; }
     state.rows = rows;
     state.sel = { status: null, substatus: null, channel: null, category: null };
     state.q = ''; $('#q').value = '';
     const ds = rows.map((r) => r.date).filter(Boolean).sort();
+    state.bounds = { min: ds[0] || '', max: ds[ds.length - 1] || '' };
+    state.cmp.mode = ''; // chọn lại kỳ mặc định cho file mới
     state.from = ''; state.to = '';
     $('#d-from').value = ds[0] || ''; $('#d-to').value = ds[ds.length - 1] || '';
     $('#d-from').min = $('#d-to').min = ds[0] || ''; $('#d-from').max = $('#d-to').max = ds[ds.length - 1] || '';
-    state.hasSub = state.detect.some((d) => !!d.mapping.substatus);
-    renderAudit(rows.audit);
+    state.hasSub = !!state.mapping.substatus;
     const label = pLabel(state.platform);
     $('#side-platform').textContent = label;
     $('#side-foot').textContent = 'Nguồn: ' + state.files.map((f) => f.name).join(', ') + ' · ' + F.int(rows.length) + ' dòng. Dữ liệu chỉ nằm trên trình duyệt này.';
-    $('#top-sub').textContent = 'Số liệu đọc trực tiếp từ file ' + label + ' · GMV theo cột đã ghép riêng từng file · số đơn = mã đơn không trùng.';
+    $('#top-sub').textContent = 'Số liệu đọc trực tiếp từ file ' + label + ' · GMV = cột “' + state.mapping.gmv + '” · số đơn = mã đơn không trùng.';
     document.title = 'Order Insight · ' + label + ' · ' + (ds.length ? F.dmy(ds[0]) + '–' + F.dmy(ds[ds.length - 1]) : '');
     loadTargets();
     buildFilters();
@@ -129,45 +128,19 @@
     setTab(TAB_TITLES[fromHash] ? fromHash : 'overview', true);
   }
 
-  function renderAudit(audit) {
-    const stats = $('#quality-stats'); stats.replaceChildren();
-    const items = [
-      ['File', audit.files.length], ['Đơn', audit.orders], ['Dòng sau gộp', audit.rows],
-      ['Dòng trùng đã thay', audit.duplicates], ['Dòng bị bỏ', audit.skipped],
-      ['Dòng thiếu/ngày lỗi', audit.missingDate], ['Dòng thiếu giờ', audit.missingHour], ['Dòng thiếu mã SKU', audit.missingSku],
-    ];
-    for (const [label, value] of items) {
-      const cell = OI.el('div'); cell.append(OI.el('strong', null, F.int(value)), OI.el('span', null, label)); stats.append(cell);
-    }
-    const list = $('#quality-files'); list.replaceChildren();
-    for (const f of audit.files) {
-      const tr = OI.el('tr');
-      [f.name, f.sheet || '—', F.int(f.accepted), F.int(f.duplicates), F.int(f.skipped)].forEach((v) => tr.append(OI.el('td', null, v)));
-      list.append(tr);
-    }
-    $('#quality-summary').textContent = 'Kiểm tra dữ liệu · ' + F.int(audit.files.length) + ' file · ' + F.int(audit.orders) + ' đơn' +
-      (audit.missingDate || audit.missingHour || audit.skipped ? ' · Có mục cần kiểm tra' : '');
-  }
-
   /* ================= Ghép cột ================= */
-  function openMapper(hint, index = 0) {
-    if (!state.detect.length) return;
-    state.mapperIndex = index;
-    const det = state.detect[index];
-    const fileSelect = $('#mapper-file'); fileSelect.replaceChildren();
-    state.files.forEach((f, i) => fileSelect.append(new Option(f.name, i)));
-    fileSelect.value = String(index);
-    $('#mapper-hint').textContent = hint || 'Ghép cột riêng cho file đang chọn. Lưu từng file trước khi xem dashboard.';
+  function openMapper(hint) {
+    const det = state.detect[0];
+    $('#mapper-hint').textContent = hint || 'Kiểm tra cột nào trong file ' + pLabel(state.platform) + ' tương ứng với từng trường.';
     const tb = $('#mapper-rows'); tb.replaceChildren();
-    const sample = state.files[index].rows.slice(det.headerRow + 1).find((r) => r.some((c) => c !== '' && !/\s.*\s.*\s/.test(String(c)))) || [];
+    const sample = state.files[0].rows.slice(det.headerRow + 1).find((r) => r.some((c) => c !== '' && !/\s.*\s.*\s/.test(String(c)))) || [];
     OI.FIELDS.forEach((f) => {
       const tr = OI.el('tr');
       const td1 = OI.el('td'); td1.append(document.createTextNode(f.label)); if (f.required) td1.append(OI.el('span', 'req', ' *'));
       const sel = OI.el('select'); sel.dataset.key = f.key;
       sel.append(new Option('— không dùng —', ''));
       det.headers.forEach((h) => { if (h) sel.append(new Option(h, h)); });
-      sel.value = det.mapping[f.key] || '';
-      sel.setAttribute('aria-label', f.label);
+      sel.value = state.mapping[f.key] || '';
       const ex = OI.el('td', 'ex');
       const showEx = () => { const i = det.headers.indexOf(sel.value); ex.textContent = i >= 0 ? String(sample[i] == null ? '' : sample[i]).slice(0, 60) : ''; };
       sel.addEventListener('change', showEx); showEx();
@@ -176,34 +149,24 @@
     });
     $('#mapper').hidden = false;
   }
-  const collectMapping = () => {
-    const m = {}; $$('#mapper-rows select').forEach((s) => { if (s.value) m[s.dataset.key] = s.value; }); return m;
-  };
-  $('#mapper-file').addEventListener('change', (e) => {
-    state.detect[state.mapperIndex].mapping = collectMapping();
-    openMapper('', +e.target.value);
-  });
   $('#mapper-close').addEventListener('click', () => { $('#mapper').hidden = true; });
   $('#mapper-apply').addEventListener('click', () => {
     const m = {};
     $$('#mapper-rows select').forEach((s) => { if (s.value) m[s.dataset.key] = s.value; });
     const miss = OI.missingRequired(m);
     if (miss.length) { $('#mapper-hint').textContent = 'Còn thiếu: ' + miss.map((x) => x.label).join(', '); return; }
-    if (new Set(Object.values(m)).size !== Object.values(m).length) { $('#mapper-hint').textContent = 'Mỗi cột chỉ nên ghép với một trường. Hãy kiểm tra cột đang dùng trùng.'; return; }
-    state.detect[state.mapperIndex].mapping = m;
-    const next = state.detect.findIndex((d) => OI.missingRequired(d.mapping).length || new Set(Object.values(d.mapping)).size !== Object.values(d.mapping).length);
-    if (next >= 0) { openMapper('File này còn thiếu cột bắt buộc hoặc dùng trùng cột.', next); return; }
-    state.mapping = state.detect[0].mapping; $('#mapper').hidden = true; build();
+    state.mapping = m; $('#mapper').hidden = true; build();
   });
 
   /* ================= Tab & menu ================= */
-  const TAB_TITLES = { overview: 'Tổng quan bán hàng', insight: 'Insight & đề xuất', product: 'Sản phẩm (SKU)', channel: 'Kênh & khách hàng', orders: 'Đơn hàng & huỷ' };
+  const TAB_TITLES = { overview: 'Tổng quan bán hàng', compare: 'So sánh kỳ', insight: 'Insight & đề xuất', product: 'Sản phẩm (SKU)', channel: 'Kênh & khách hàng', orders: 'Đơn hàng & huỷ' };
   function setTab(t, initial) {
     state.tab = t;
     $$('.pane').forEach((p) => { p.hidden = p.dataset.pane !== t; });
     $$('#tabs button').forEach((b) => { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', String(b.dataset.tab === t)); });
     $$('#nav a[data-tab]').forEach((a) => a.classList.toggle('active', a.dataset.tab === t));
     $('#page-title').textContent = TAB_TITLES[t];
+    $$('.daterange').forEach((d) => { d.hidden = t === 'compare'; });
     if (history.replaceState) history.replaceState(null, '', '#' + t);
     $('#side').classList.remove('show');
     update(); // vẽ lại để biểu đồ lấy đúng chiều rộng của tab vừa mở
@@ -282,15 +245,14 @@
     if ((a.value && !a.validity.valid) || (b.value && !b.validity.valid)) return;
     let from = a.value, to = b.value;
     if (from && to && from > to) { [from, to] = [to, from]; a.value = from; b.value = to; }
-    state.from = from; state.to = to;
+    state.from = from === a.min ? '' : from; state.to = to === b.max ? '' : to;
     update();
   }
-  $('#compare-mode').addEventListener('change', (e) => { state.compare = e.target.value; update(); });
   $('#btn-apply').addEventListener('click', applyDates);
   ['#d-from', '#d-to'].forEach((id) => $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') applyDates(); }));
   const resetDates = () => { state.from = state.to = ''; $('#d-from').value = $('#d-from').min; $('#d-to').value = $('#d-to').max; };
 
-  $$('.preset').forEach((b) => b.addEventListener('click', () => {
+  $$('#presets .preset').forEach((b) => b.addEventListener('click', () => {
     const p = b.dataset.p;
     state.sel = { status: null, substatus: null, channel: null, category: null };
     resetDates();
@@ -332,7 +294,7 @@
     const isD = (v) => /da giao|da nhan|hoan thanh|delivered|completed/.test(OI.fold(v));
     const stVals = $('.dd[data-key=status]')._vals || [];
     const s = state.sel, clean = !s.channel && !s.category && !state.from && !state.to;
-    $$('.preset').forEach((b) => {
+    $$('#presets .preset').forEach((b) => {
       const p = b.dataset.p; let on = false;
       if (p === 'all') on = clean && !s.status && !s.substatus;
       if (p === 'cancel') on = clean && !s.substatus && s.status && s.status.length && s.status.every(isC) && s.status.length === stVals.filter(isC).length;
@@ -352,6 +314,7 @@
     header(c);
     const t = state.tab;
     if (t === 'overview') overview(c, ins);
+    if (t === 'compare') compare();
     if (t === 'insight') insight(c, ins);
     if (t === 'product') product(c);
     if (t === 'channel') channel(c);
@@ -362,6 +325,7 @@
     if (state.tab === 'overview') topSku(c);
     if (state.tab === 'product') skuTable(c);
     if (state.tab === 'orders') ordersTable(c);
+    if (state.tab === 'compare') compare();
   }
 
   function header(c) {
@@ -406,16 +370,30 @@
     $('#kc-valid').textContent = F.short(A.gmvValid) + ' ₫';
     $('#kc-valid-s').textContent = 'giữ lại ' + F.pct(A.gmv ? (A.gmvValid / A.gmv) * 100 : 0) + ' GMV';
     $('#kc-orders').textContent = F.int(A.orders);
-    $('#kc-orders-s').textContent = F.int(A.valid) + ' không huỷ · ' + (A.orders ? (A.qty / A.orders).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) : '0') + ' SP/đơn';
+    $('#kc-orders-s').textContent = F.int(A.valid) + ' hợp lệ · ' + (A.orders ? (A.qty / A.orders).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) : '0') + ' SP/đơn';
     $('#kc-cancel').textContent = F.pct(S.cancelRate * 100);
     $('#kc-cancel-s').textContent = F.int(S.cancelled) + '/' + F.int(S.orders) + ' đơn · mất ' + F.short(S.gmv - S.gmvValid) + ' ₫';
-    if (h) {
-      deltaChip($('#kc-gmv-d'), h.cur.gmv, h.prev.gmv);
-      deltaChip($('#kc-valid-d'), h.cur.gmvValid, h.prev.gmvValid);
-      deltaChip($('#kc-orders-d'), h.cur.orders, h.prev.orders);
-      deltaChip($('#kc-cancel-d'), h.cur.sOrders ? h.cur.sCancelled / h.cur.sOrders : null, h.prev.sOrders ? h.prev.sCancelled / h.prev.sOrders : null, { points: true, lowerIsBetter: true });
-      $('#delta-note').textContent = c.comparisonNote;
-    } else { ['gmv', 'valid', 'orders', 'cancel'].forEach((k) => { $('#kc-' + k + '-d').textContent = ''; }); $('#delta-note').textContent = c.comparisonNote; }
+    // % thay đổi: so với kỳ liền trước có cùng số ngày (khớp đúng khung thời gian đang xem)
+    const D = OI.D, bd = state.bounds;
+    const cur = { from: state.from || bd.min, to: state.to || bd.max };
+    const len = D.len(cur);
+    const prev = { from: D.add(cur.from, -len), to: D.add(cur.from, -1) };
+    const P = OI.period(state.rows, state, prev, bd);
+    const note = $('#delta-note'); note.replaceChildren(); note.classList.remove('warn');
+    const goCmp = () => { const l = OI.el('button', 'link', 'Mở So sánh kỳ →'); l.type = 'button'; l.dataset.goto = 'compare'; return l; };
+    if (!P.covered) {
+      ['gmv', 'valid', 'orders', 'cancel'].forEach((k) => { $('#kc-' + k + '-d').textContent = ''; });
+      note.append(document.createTextNode('Chưa có dữ liệu kỳ trước (' + D.label(prev) + ') nên chưa tính % thay đổi. Tải thêm file kỳ trước, hoặc so các ngày/tuần trong file:'), goCmp());
+    } else {
+      deltaChip($('#kc-gmv-d'), A.gmv, P.A.gmv);
+      deltaChip($('#kc-valid-d'), A.gmvValid, P.A.gmvValid);
+      deltaChip($('#kc-orders-d'), A.orders, P.A.orders);
+      deltaChip($('#kc-cancel-d'), S.cancelRate, P.S.cancelRate, { points: true, lowerIsBetter: true });
+      const part = P.covered < len;
+      if (part) note.classList.add('warn');
+      note.append(document.createTextNode('% thay đổi: ' + D.label(cur) + ' so với kỳ liền trước ' + D.label(prev) + ' (' + len + ' ngày)' +
+        (part ? ' · lưu ý: file chỉ có ' + P.covered + '/' + len + ' ngày của kỳ trước nên % có thể bị phóng đại.' : '.')), goCmp());
+    }
     OI.spark($('#kc-gmv-sp'), c.day.map((d) => d.gmv));
     OI.spark($('#kc-valid-sp'), c.day.map((d) => d.gmvValid));
     OI.spark($('#kc-orders-sp'), c.day.map((d) => d.orders));
@@ -503,7 +481,7 @@
       x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg>',
     };
     const rows = [
-      { k: 'gmv', name: 'GMV không huỷ', icon: KI.up, cur: A.gmvValid, def: nice(A.gmvValid * 1.2), fmt: (v) => F.short(v) + ' ₫', op: '≥' },
+      { k: 'gmv', name: 'GMV hợp lệ', icon: KI.up, cur: A.gmvValid, def: nice(A.gmvValid * 1.2), fmt: (v) => F.short(v) + ' ₫', op: '≥' },
       { k: 'orders', name: 'Số đơn hợp lệ', icon: KI.cart, cur: A.valid, def: Math.ceil(A.valid * 1.2), fmt: F.int, op: '≥' },
       { k: 'aov', name: 'Giá trị đơn (AOV)', icon: KI.bag, cur: aov, def: nice(aov * 1.1), fmt: (v) => F.short(v) + ' ₫', op: '≥' },
       { k: 'cancel', name: 'Tỷ lệ huỷ', icon: KI.x, cur: S.cancelRate * 100, def: 12, fmt: (v) => F.pct(v), op: '≤', lower: true },
@@ -532,6 +510,248 @@
       fl.style.background = pct >= 100 ? 'var(--green)' : pct >= 70 ? 'var(--blue)' : 'var(--amber)';
       tk.append(fl); pg.append(tk, OI.el('span', null, F.pct(Math.min(999, pct)))); c4.append(pg);
       tr.append(c1, c2, c3, c4); tb.append(tr);
+    });
+  }
+
+  /* ----- Tab So sánh kỳ ----- */
+  const D = OI.D;
+  const MODE_HINT = { day: 'Diễn biến theo giờ', week: 'Diễn biến theo ngày trong tuần', month: 'Diễn biến theo ngày trong tháng', custom: 'Diễn biến theo ngày' };
+  const aligned = (mode, r) => {
+    if (!r) return false;
+    if (mode === 'day') return r.from === r.to;
+    if (mode === 'week') return D.monday(r.from) === r.from && D.len(r) === 7;
+    if (mode === 'month') return r.from === D.monthStart(r.from) && r.to === D.monthEnd(r.from);
+    return true;
+  };
+  function cmpDefaults(mode) {
+    const { min, max } = state.bounds, C = state.cmp;
+    C.mode = mode;
+    if (mode === 'day') { C.a = { from: max, to: max }; C.b = { from: D.add(max, -1), to: D.add(max, -1) }; }
+    if (mode === 'week') {
+      let m = D.monday(max);
+      if (D.add(m, 6) > max && D.add(m, -7) >= min) m = D.add(m, -7); // ưu tiên tuần đủ 7 ngày gần nhất
+      C.a = { from: m, to: D.add(m, 6) }; C.b = { from: D.add(m, -7), to: D.add(m, -1) };
+    }
+    if (mode === 'month') {
+      const ms = D.monthStart(max);
+      const pm = D.shiftMonth(ms, -1);
+      C.a = { from: ms, to: D.monthEnd(ms) }; C.b = { from: pm, to: D.monthEnd(pm) };
+    }
+    if (mode === 'custom') { const f = D.add(max, -6) < min ? min : D.add(max, -6); C.a = { from: f, to: max }; const l = D.len(C.a); C.b = { from: D.add(f, -l), to: D.add(f, -1) }; }
+  }
+  $$('#cmp-mode button').forEach((b) => b.addEventListener('click', () => { cmpDefaults(b.dataset.m); compare(); }));
+  $('#cmp-swap').addEventListener('click', () => { const C = state.cmp; [C.a, C.b] = [C.b, C.a]; compare(); });
+  $$('.cmp-quick [data-q]').forEach((btn) => btn.addEventListener('click', () => {
+    const C = state.cmp, a = C.a, q = btn.dataset.q, l = D.len(a);
+    if (q === 'prev') C.b = C.mode === 'month' ? { from: D.shiftMonth(a.from, -1), to: D.monthEnd(D.shiftMonth(a.from, -1)) } : { from: D.add(a.from, -l), to: D.add(a.from, -1) };
+    if (q === 'w1') C.b = { from: D.add(a.from, -7), to: D.add(a.to, -7) };
+    if (q === 'm1') C.b = C.mode === 'month' ? { from: D.shiftMonth(a.from, -1), to: D.monthEnd(D.shiftMonth(a.from, -1)) } : { from: D.shiftMonth(a.from, -1), to: D.shiftMonth(a.to, -1) };
+    if (!aligned(C.mode, C.b)) C.mode = 'custom';
+    compare();
+  }));
+  $$('#cmp-metric button').forEach((b) => b.addEventListener('click', () => { state.cmp.metric = b.dataset.v; compare(); }));
+  $$('#cmp-skuf button').forEach((b) => b.addEventListener('click', () => { state.cmp.skuF = b.dataset.v; state.cmp.skuAll = false; compare(); }));
+  $('#cmp-more').addEventListener('click', () => { state.cmp.skuAll = !state.cmp.skuAll; compare(); });
+
+  /** Ô chọn kỳ theo chế độ */
+  function cmpPicker(box, key) {
+    const C = state.cmp, r = C[key], { min, max } = state.bounds;
+    box.replaceChildren();
+    const setR = (nr) => { C[key] = nr; compare(); };
+    const dateIn = (val, on) => { const i = OI.el('input'); i.type = 'date'; i.value = val; i.addEventListener('change', () => { if (i.value && i.validity.valid) on(i.value); }); return i; };
+    if (C.mode === 'day') box.append(dateIn(r.from, (v) => setR({ from: v, to: v })), OI.el('span', null, D.dow(r.from)));
+    else if (C.mode === 'week' || C.mode === 'month') {
+      const sel = OI.el('select'); sel.setAttribute('aria-label', key === 'a' ? 'Kỳ A' : 'Kỳ B');
+      const opts = [];
+      if (C.mode === 'week') {
+        for (let m = D.add(D.monday(min), -28); m <= max; m = D.add(m, 7)) {
+          const e = D.add(m, 6), part = m < min || e > max, none = e < min;
+          opts.push({ v: m, t: 'Tuần ' + D.isoWeek(m) + ' · ' + D.label({ from: m, to: e }) + (none ? ' (không có dữ liệu)' : part ? ' (thiếu ngày)' : '') });
+        }
+      } else {
+        for (let m = D.shiftMonth(D.monthStart(min), -2); m <= max; m = D.shiftMonth(m, 1)) {
+          const e = D.monthEnd(m), part = m < min || e > max, none = e < min;
+          opts.push({ v: m, t: 'Tháng ' + m.slice(5, 7) + '/' + m.slice(0, 4) + (none ? ' (không có dữ liệu)' : part ? ' (thiếu ngày)' : '') });
+        }
+      }
+      opts.reverse().forEach((o) => sel.append(new Option(o.t, o.v)));
+      sel.value = r.from;
+      sel.addEventListener('change', () => setR(C.mode === 'week' ? { from: sel.value, to: D.add(sel.value, 6) } : { from: sel.value, to: D.monthEnd(sel.value) }));
+      box.append(sel);
+    } else {
+      box.append(dateIn(r.from, (v) => setR({ from: v, to: v > r.to ? v : r.to })), OI.el('span', null, '→'), dateIn(r.to, (v) => setR({ from: v < r.from ? v : r.from, to: v })));
+    }
+    box.append(OI.el('span', 'len', D.len(r) + ' ngày · ' + D.label(r)));
+  }
+
+  const pctTxt = (a, b) => (b ? (a >= b ? '+' : '−') + F.pct(Math.abs((a / b - 1) * 100)) : a ? 'mới' : '0%');
+  function dchip(a, b, opts = {}) {
+    const el = OI.el('span', 'dchip');
+    if (opts.noB) { el.classList.add('eq'); el.textContent = 'không có dữ liệu B'; return el; }
+    if (opts.points) {
+      const d = (a - b) * 100;
+      if (Math.abs(d) < 0.05) { el.classList.add('eq'); el.textContent = '0 điểm %'; return el; }
+      el.classList.add((opts.lower ? d < 0 : d > 0) ? 'up' : 'dn');
+      el.textContent = (d > 0 ? '▲ +' : '▼ −') + F.pct(Math.abs(d)).replace('%', ' điểm %'); return el;
+    }
+    if (a === b) { el.classList.add('eq'); el.textContent = '0%'; return el; }
+    el.classList.add(a > b ? 'up' : 'dn');
+    el.textContent = (a > b ? '▲ ' : '▼ ') + pctTxt(a, b); return el;
+  }
+
+  function compare() {
+    if (!state.rows.length || state.tab !== 'compare') return;
+    const C = state.cmp, bd = state.bounds;
+    if (!C.mode || !C.a) {
+      // Mặc định: 2 tuần lịch trọn vẹn nếu file có; không thì 7 ngày gần nhất so với 7 ngày trước đó; file ngắn thì so ngày
+      const span = D.diff(bd.min, bd.max) + 1;
+      if (span >= 14) {
+        cmpDefaults('week');
+        if (C.b.from < bd.min || C.a.to > bd.max) { C.mode = 'custom'; C.a = { from: D.add(bd.max, -6), to: bd.max }; C.b = { from: D.add(bd.max, -13), to: D.add(bd.max, -7) }; }
+      } else cmpDefaults('day');
+    }
+    $$('#cmp-mode button').forEach((b) => b.classList.toggle('on', b.dataset.m === C.mode));
+    $$('#cmp-metric button').forEach((b) => b.classList.toggle('on', b.dataset.v === C.metric));
+    $$('#cmp-skuf button').forEach((b) => b.classList.toggle('on', b.dataset.v === C.skuF));
+    cmpPicker($('#cmp-a'), 'a'); cmpPicker($('#cmp-b'), 'b');
+    const A = OI.period(state.rows, state, C.a, bd), B = OI.period(state.rows, state, C.b, bd);
+    const la = D.label(C.a), lb = D.label(C.b);
+
+    // Cảnh báo phủ dữ liệu & số ngày lệch
+    const warn = [];
+    const fileR = D.label({ from: bd.min, to: bd.max });
+    [['A', A], ['B', B]].forEach(([k, P]) => {
+      if (!P.covered) warn.push('Kỳ ' + k + ' (' + D.label(P.range) + ') nằm ngoài dữ liệu file (file có ' + fileR + '). Tải thêm file đơn của kỳ này để so sánh.');
+      else if (P.covered < P.days) warn.push('Kỳ ' + k + ' chỉ có ' + P.covered + '/' + P.days + ' ngày dữ liệu trong file (file có ' + fileR + ').');
+    });
+    if (A.days !== B.days && C.mode !== 'month') warn.push('Hai kỳ dài khác nhau (A ' + A.days + ' ngày, B ' + B.days + ' ngày). Nên xem thẻ “GMV TB/ngày” để so cho công bằng.');
+    const w = $('#cmp-warn'); w.replaceChildren(); w.hidden = !warn.length;
+    warn.forEach((t) => w.append(OI.el('div', null, '⚠ ' + t)));
+    // Tháng đang dở (file chưa hết tháng): gợi ý so cùng số ngày với tháng trước cho công bằng
+    if (A.covered && A.covered < A.days && C.a.from >= bd.min && C.a.to > bd.max) {
+      const na = { from: C.a.from, to: bd.max }, nb = { from: D.shiftMonth(na.from, -1), to: D.shiftMonth(na.to, -1) };
+      const btn = OI.el('button', 'link', '→ So cùng kỳ cho công bằng: ' + D.label(na) + ' với ' + D.label(nb));
+      btn.type = 'button';
+      btn.addEventListener('click', () => { C.mode = 'custom'; C.a = na; C.b = nb; compare(); });
+      w.append(btn);
+    }
+    const noB = !B.covered;
+
+    // Thẻ so sánh
+    const cards = [
+      ['GMV', A.A.gmv, B.A.gmv, (v) => F.short(v) + ' ₫', 'var(--indigo)'],
+      ['GMV hợp lệ (không huỷ)', A.A.gmvValid, B.A.gmvValid, (v) => F.short(v) + ' ₫', 'var(--green)'],
+      ['Số đơn', A.A.orders, B.A.orders, F.int, 'var(--violet)'],
+      ['Đơn hợp lệ', A.A.valid, B.A.valid, F.int, 'var(--blue)'],
+      ['Giá trị đơn (AOV)', A.aov, B.aov, (v) => F.short(v) + ' ₫', 'var(--teal)'],
+      ['Sản phẩm bán ra', A.A.qty, B.A.qty, F.int, 'var(--amber)'],
+      ['Tỷ lệ huỷ', A.S.cancelRate, B.S.cancelRate, (v) => F.pct(v * 100), 'var(--rose)', { points: true, lower: true }],
+      A.days === 1 && B.days === 1
+        ? ['AOV đơn hợp lệ', A.aovValid, B.aovValid, (v) => F.short(v) + ' ₫', 'var(--sky)']
+        : ['GMV TB/ngày', A.perDayGmv, B.perDayGmv, (v) => F.short(v) + ' ₫', 'var(--sky)'],
+    ];
+    const box = $('#cmp-cards'); box.replaceChildren();
+    cards.forEach(([l, a, b, fmt, col, opts = {}]) => {
+      const cc = OI.el('div', 'cc'); cc.style.setProperty('--c', col);
+      const row = OI.el('div', 'row'); row.append(dchip(a, b, { ...opts, noB }));
+      if (!noB && !opts.points) { const d = a - b; row.append(OI.el('span', 'abs', (d >= 0 ? '+' : '−') + fmt(Math.abs(d)))); }
+      cc.append(OI.el('div', 'l', l), OI.el('div', 'v', fmt(a)), OI.el('div', 'b', 'Kỳ B: ' + (noB ? '—' : fmt(b))), row);
+      box.append(cc);
+    });
+
+    // SKU thay đổi
+    const keys = new Set([...A.sku.keys(), ...B.sku.keys()]);
+    const skus = [...keys].map((k) => {
+      const x = A.sku.get(k) || {}, y = B.sku.get(k) || {};
+      return { sku: k, product: x.product || y.product || '', gA: x.gmv || 0, gB: y.gmv || 0, oA: x.orders || 0, oB: y.orders || 0, d: (x.gmv || 0) - (y.gmv || 0) };
+    });
+    const ups = skus.filter((x) => x.d > 0).sort((p, q) => q.d - p.d), downs = skus.filter((x) => x.d < 0).sort((p, q) => p.d - q.d);
+
+    // Câu tóm tắt
+    const st = $('#cmp-story'); st.replaceChildren();
+    const add = (t, cls) => st.append(cls ? OI.el(cls === 'b' ? 'b' : 'span', cls === 'b' ? null : cls, t) : document.createTextNode(t));
+    if (noB) { add('Kỳ B (' + lb + ') chưa có dữ liệu trong file. Hãy tải thêm file đơn của kỳ B (chọn nhiều file cùng lúc khi tải lên) hoặc chọn kỳ B khác.'); }
+    else {
+      const g = A.A.gmv - B.A.gmv;
+      add('Kỳ A (' + la + ') có GMV '); add(F.vnd(A.A.gmv), 'b'); add(', ');
+      add(g >= 0 ? 'tăng ' + pctTxt(A.A.gmv, B.A.gmv).replace('+', '') : 'giảm ' + pctTxt(A.A.gmv, B.A.gmv).replace('−', ''), g >= 0 ? 'up' : 'dn');
+      add(' so với kỳ B (' + lb + ', ' + F.short(B.A.gmv) + ' ₫). Số đơn '); add(pctTxt(A.A.orders, B.A.orders), A.A.orders >= B.A.orders ? 'up' : 'dn');
+      add(', AOV '); add(pctTxt(A.aov, B.aov), A.aov >= B.aov ? 'up' : 'dn');
+      add(', tỷ lệ huỷ ' + F.pct(A.S.cancelRate * 100) + ' (kỳ B ' + F.pct(B.S.cancelRate * 100) + ').');
+      if (ups[0]) { add(' Tăng mạnh nhất: '); add(ups[0].sku, 'b'); add(' (+' + F.short(ups[0].d) + ' ₫)'); }
+      if (downs[0]) { add(ups[0] ? '; giảm mạnh nhất: ' : ' Giảm mạnh nhất: '); add(downs[0].sku, 'b'); add(' (−' + F.short(-downs[0].d) + ' ₫)'); }
+      add('.');
+    }
+
+    // Biểu đồ chồng
+    const hourly = A.days === 1 && B.days === 1;
+    $('#cmp-chart-t').textContent = MODE_HINT[hourly ? 'day' : C.mode] || 'Diễn biến theo ngày';
+    $('#cmp-chart-h').textContent = hourly ? 'Từng giờ của 2 ngày đặt cạnh nhau' : 'Ngày thứ 1, 2, 3… của mỗi kỳ đặt cạnh nhau';
+    $('#cmp-la').textContent = 'A · ' + la; $('#cmp-lb').textContent = 'B · ' + lb;
+    const met = C.metric;
+    const ser = (P) => (hourly ? P.hourly : P.daily).map((d) => d[met]);
+    const n = hourly ? 24 : Math.max(A.days, B.days);
+    const labels = Array.from({ length: n }, (_, i) => (hourly ? i + 'h' : C.mode === 'week' ? D.dow(D.add(C.a.from, i)) + ' ' + F.dm(D.add(C.a.from, i)) : C.mode === 'month' ? 'Ngày ' + (i + 1) : i < A.days ? F.dm(D.add(C.a.from, i)) : 'Ngày ' + (i + 1)));
+    OI.chartCompare($('#c-cmp'), ser(A), ser(B), {
+      aria: 'So sánh ' + (met === 'gmv' ? 'GMV' : 'số đơn') + ' giữa hai kỳ', labels,
+      fmt: met === 'gmv' ? F.short : (v) => F.int(v), fmtFull: met === 'gmv' ? F.vnd : (v) => F.int(v) + ' đơn',
+      tipA: (i) => (hourly ? F.dm(C.a.from) + ' ' + i + 'h' : D.dow(D.add(C.a.from, i)) + ' ' + F.dm(D.add(C.a.from, i))),
+      tipB: (i) => (hourly ? F.dm(C.b.from) + ' ' + i + 'h' : D.dow(D.add(C.b.from, i)) + ' ' + F.dm(D.add(C.b.from, i))),
+    });
+
+    // Vì sao GMV thay đổi: hiệu ứng số đơn & hiệu ứng AOV (cộng lại đúng bằng chênh lệch GMV)
+    const why = $('#cmp-why'); why.replaceChildren();
+    if (noB) OI.empty(why, 'Cần dữ liệu kỳ B để phân tích.');
+    else {
+      const dG = A.A.gmv - B.A.gmv;
+      const eOrders = (A.A.orders - B.A.orders) * B.aov, eAov = (A.aov - B.aov) * A.A.orders;
+      const mx = Math.max(Math.abs(eOrders), Math.abs(eAov), 1);
+      const drow = (label, v, note) => {
+        const r = OI.el('div', 'why-row'); const t = OI.el('div', 't');
+        t.append(OI.el('span', null, label), OI.el('b', null, (v >= 0 ? '+' : '−') + F.short(Math.abs(v)) + ' ₫'));
+        const tr = OI.el('div', 'div-track'); const fl = OI.el('div', 'div-fill'); const w2 = (Math.abs(v) / mx) * 50;
+        fl.style.left = v >= 0 ? '50%' : 50 - w2 + '%'; fl.style.width = w2 + '%'; fl.style.background = v >= 0 ? 'var(--green)' : 'var(--rose)';
+        tr.append(fl); r.append(t, tr); if (note) r.append(OI.el('div', 'hint', note)); why.append(r);
+      };
+      drow('Do số đơn thay đổi', eOrders, (A.A.orders - B.A.orders >= 0 ? '+' : '') + F.int(A.A.orders - B.A.orders) + ' đơn × AOV kỳ B');
+      drow('Do giá trị đơn (AOV) thay đổi', eAov, 'AOV ' + F.short(B.aov) + ' → ' + F.short(A.aov) + ' ₫');
+      const tot = OI.el('div', 'why-row'); const tt = OI.el('div', 't'); tt.append(OI.el('b', null, 'Tổng chênh lệch GMV'), OI.el('b', null, (dG >= 0 ? '+' : '−') + F.short(Math.abs(dG)) + ' ₫')); tot.append(tt); why.append(tot);
+      const mv = (title, list, cls) => { if (!list.length) return; why.append(OI.el('div', 'why-sub', title)); list.slice(0, 3).forEach((x) => { const r = OI.el('div', 'mover'); const nm = OI.el('span', null, x.sku); nm.title = x.product; r.append(nm, OI.el('span', cls, (x.d >= 0 ? '+' : '−') + F.short(Math.abs(x.d)) + ' ₫')); why.append(r); }); };
+      mv('SKU tăng mạnh nhất', ups, 'up'); mv('SKU giảm mạnh nhất', downs, 'dn');
+    }
+
+    // Bảng SKU
+    cmpTable($('#t-cmp tbody'), skus.filter((x) => matchQ(x.sku, x.product)).filter((x) => C.skuF === 'all' || (C.skuF === 'up' ? x.d > 0 : x.d < 0)), true, noB);
+    // Bảng kênh
+    const hasCh = [...A.channel.keys(), ...B.channel.keys()].some((k) => k !== 'Không rõ');
+    $('#cmp-ch-card').hidden = !hasCh;
+    if (hasCh) {
+      const ks = new Set([...A.channel.keys(), ...B.channel.keys()]);
+      cmpTable($('#t-cmp-ch tbody'), [...ks].map((k) => { const x = A.channel.get(k) || {}, y = B.channel.get(k) || {}; return { sku: k, gA: x.gmv || 0, gB: y.gmv || 0, oA: x.orders || 0, oB: y.orders || 0, d: (x.gmv || 0) - (y.gmv || 0) }; }), false, noB);
+    }
+  }
+
+  function cmpTable(tb, items, isSku, noB) {
+    tb.replaceChildren();
+    items.sort((p, q) => Math.abs(q.d) - Math.abs(p.d));
+    const more = $('#cmp-more');
+    const LIM = 30, show = isSku && !state.cmp.skuAll ? items.slice(0, LIM) : items;
+    if (isSku) { more.hidden = items.length <= LIM; more.textContent = state.cmp.skuAll ? 'Thu gọn' : 'Xem tất cả ' + items.length + ' SKU'; }
+    const td = (t, cl) => OI.el('td', cl, t);
+    if (!show.length) { const tr = OI.el('tr'); const x = td(state.q && isSku ? 'Không có SKU khớp “' + state.q + '”.' : 'Không có dữ liệu.', 'empty'); x.colSpan = 7; tr.append(x); tb.append(tr); return; }
+    const mx = Math.max(...show.map((x) => Math.abs(x.d)), 1);
+    show.forEach((x) => {
+      const tr = OI.el('tr');
+      const c1 = OI.el('td', 'sku'); c1.append(document.createTextNode(x.sku));
+      if (!noB && x.gB === 0 && x.gA > 0) c1.append(OI.el('span', 'tagx new', 'Mới'));
+      if (x.gA === 0 && x.gB > 0) c1.append(OI.el('span', 'tagx lost', 'Không bán'));
+      if (isSku && x.product) c1.append(OI.el('span', 'sub', x.product));
+      const c4 = OI.el('td'); const db = OI.el('div', 'dbar'); const tr2 = OI.el('div', 'div-track'); const fl = OI.el('div', 'div-fill');
+      const w2 = (Math.abs(x.d) / mx) * 50; fl.style.left = x.d >= 0 ? '50%' : 50 - w2 + '%'; fl.style.width = w2 + '%'; fl.style.background = x.d >= 0 ? 'var(--green)' : 'var(--rose)';
+      tr2.append(fl); db.append(tr2, OI.el('span', null, (x.d >= 0 ? '+' : '−') + F.short(Math.abs(x.d)))); c4.append(db);
+      const p = OI.el('td', 'num', noB ? '—' : pctTxt(x.gA, x.gB)); p.style.color = x.d > 0 ? 'var(--green)' : x.d < 0 ? 'var(--rose)' : '';
+      tr.append(c1, td(F.int(x.gA), 'num'), td(noB ? '—' : F.int(x.gB), 'num'), c4, p, td(F.int(x.oA), 'num'), td(noB ? '—' : F.int(x.oB), 'num'));
+      tb.append(tr);
     });
   }
 
@@ -696,8 +916,6 @@
     });
   }
   function timeCharts(c) {
-    const unknown = OI.uniq(c.f.filter((r) => r.hour == null).map((r) => r.order_id));
-    $('#hour-note').textContent = 'Chỉ tính dòng có giờ xác định · ' + F.int(unknown) + ' đơn có dòng thiếu giờ, không đưa các dòng này vào biểu đồ.';
     const hc = c.hour.map((h) => h.orders);
     let bh = -1, bs = 0;
     for (let h = 0; h < 24; h++) { const s = hc[h] + hc[(h + 1) % 24] + hc[(h + 2) % 24]; if (s > bs) { bs = s; bh = h; } }
@@ -754,6 +972,7 @@
     const c = state.last, ins = state.ins;
     $$('.pane').forEach((p) => { p.hidden = false; });
     overview(c, ins); insight(c, ins); product(c); channel(c); orders(c);
+    const t0 = state.tab; state.tab = 'compare'; compare(); state.tab = t0;
     $('#ins-plan').hidden = false; $('#ins-list').hidden = false;
   });
   window.addEventListener('afterprint', () => { if (state.last) setTab(state.tab, true); });

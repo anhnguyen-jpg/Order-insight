@@ -50,29 +50,26 @@ window.OI = window.OI || {};
    *  Hỗ trợ: Date, số serial Excel, "dd/mm/yyyy hh:mm:ss", "yyyy-mm-dd hh:mm", "dd-mm-yyyy" */
   OI.date = (v) => {
     if (v == null || v === '') return null;
-    let y, mo, d, h = 0, mi = 0, hasTime = true;
+    let y, mo, d, h = 0, mi = 0;
     if (v instanceof Date && !isNaN(v)) {
       y = v.getFullYear(); mo = v.getMonth() + 1; d = v.getDate(); h = v.getHours(); mi = v.getMinutes();
     } else if (typeof v === 'number' && v > 20000 && v < 80000) {
-      hasTime = !Number.isInteger(v);
       const ms = Math.round((v - 25569) * 86400000);
       const t = new Date(ms);
       y = t.getUTCFullYear(); mo = t.getUTCMonth() + 1; d = t.getUTCDate(); h = t.getUTCHours(); mi = t.getUTCMinutes();
     } else {
       const s = String(v).trim();
       let m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})(?:[ T](\d{1,2}):(\d{2}))?/);
-      if (m) { d = +m[1]; mo = +m[2]; y = +m[3]; hasTime = m[4] != null; h = +(m[4] || 0); mi = +(m[5] || 0); }
+      if (m) { d = +m[1]; mo = +m[2]; y = +m[3]; h = +(m[4] || 0); mi = +(m[5] || 0); }
       else {
         m = s.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/);
-        if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; hasTime = m[4] != null; h = +(m[4] || 0); mi = +(m[5] || 0); }
+        if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; h = +(m[4] || 0); mi = +(m[5] || 0); }
         else return null;
       }
     }
-    if (!y || mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59) return null;
-    const check = new Date(Date.UTC(y, mo - 1, d));
-    if (check.getUTCMonth() !== mo - 1 || check.getUTCDate() !== d) return null;
+    if (!y || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
     const date = y + '-' + pad(mo) + '-' + pad(d);
-    return { date, hour: hasTime ? h : null, ts: date + (hasTime ? ' ' + pad(h) + ':' + pad(mi) : '') };
+    return { date, hour: h, ts: date + ' ' + pad(h) + ':' + pad(mi) };
   };
 
   OI.uniq = (arr) => new Set(arr).size;
